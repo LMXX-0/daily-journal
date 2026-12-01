@@ -4,6 +4,11 @@
 
 ## 2026-12-01
 
+### 设置入口：Markdown 开关 · 2026-12-01 11:24
+- 顶栏新增 ⚙️ 设置弹窗，提供「Markdown 编辑与预览」开关；
+- 关闭后编辑页不再显示编辑/预览切换、正文按纯文本处理，列表摘要也不再剥离 Markdown 标记；
+- 偏好存 `settings.markdown`（默认开启），新增 `web/src/store/settings.js`。
+
 ### 4.1 Markdown 编辑与预览 · 2026-12-01 11:12
 - 编辑页正文新增「编辑 / 预览」切换，预览用 `marked` 渲染、`DOMPurify` 消毒防止 XSS；
 - 正文仍存原始 Markdown；列表摘要用轻量 `stripMarkdown` 转纯文本（不引入渲染库，不影响首屏体积）；

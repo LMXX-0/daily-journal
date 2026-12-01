@@ -46,7 +46,7 @@
 
       <el-form-item label="正文">
         <div class="content-editor">
-          <div class="content-editor__bar">
+          <div v-if="appSettings.markdown" class="content-editor__bar">
             <el-radio-group v-model="contentMode" size="small">
               <el-radio-button value="edit">编辑</el-radio-button>
               <el-radio-button value="preview">预览</el-radio-button>
@@ -54,11 +54,11 @@
             <span class="content-editor__hint">支持 Markdown</span>
           </div>
           <el-input
-            v-if="contentMode === 'edit'"
+            v-if="!appSettings.markdown || contentMode === 'edit'"
             v-model="form.content"
             type="textarea"
             :rows="12"
-            placeholder="支持 Markdown：用 # 标题、**加粗**、- 列表、`代码` 等排版……"
+            :placeholder="contentPlaceholder"
           />
           <div v-else class="markdown-preview">
             <!-- eslint-disable-next-line vue/no-v-html -->
@@ -81,6 +81,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
+import { appSettings } from '../store/settings'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
 
@@ -128,6 +129,11 @@ if (recordId.value) {
 
 const contentMode = ref('edit')
 const renderedContent = computed(() => renderMarkdown(form.content))
+const contentPlaceholder = computed(() =>
+  appSettings.markdown
+    ? '支持 Markdown：用 # 标题、**加粗**、- 列表、`代码` 等排版……'
+    : '今天发生了什么、做了什么、想了些什么……'
+)
 
 function addTag() {
   const tag = tagInput.value.trim()

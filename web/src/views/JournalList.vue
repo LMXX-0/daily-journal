@@ -129,6 +129,7 @@ import {
   restoreAndSync,
 } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
+import { appSettings } from '../store/settings'
 import { stripMarkdown } from '../utils/markdown-text'
 
 const PAGE_SIZE = 20
@@ -214,7 +215,11 @@ const emptyText = computed(() =>
 )
 
 function preview(text) {
-  const t = stripMarkdown(text)
+  const t = appSettings.markdown
+    ? stripMarkdown(text)
+    : String(text || '')
+        .replace(/\s+/g, ' ')
+        .trim()
   return t.length > 140 ? `${t.slice(0, 140)}…` : t || '（无正文）'
 }
 

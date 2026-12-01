@@ -31,23 +31,46 @@
             >
               {{ isDark ? '☀️' : '🌙' }}
             </el-button>
+            <el-button
+              class="settings-toggle"
+              circle
+              text
+              title="设置"
+              @click="settingsOpen = true"
+            >
+              ⚙️
+            </el-button>
           </div>
         </div>
       </header>
       <main class="app-main">
         <router-view />
       </main>
+
+      <el-dialog v-model="settingsOpen" title="设置" width="360px" align-center>
+        <div class="settings-row">
+          <div class="settings-row__label">
+            <span>Markdown 编辑与预览</span>
+            <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
+          </div>
+          <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
+        </div>
+      </el-dialog>
     </div>
   </el-config-provider>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
 import { initTheme, isDark, toggleTheme } from './store/theme'
+import { appSettings, initSettings, setMarkdownEnabled } from './store/settings'
 
 initTheme()
+initSettings()
+
+const settingsOpen = ref(false)
 
 const syncText = computed(() => {
   if (syncState.status === 'synced') return `已同步 · ${syncState.total} 条`
@@ -181,6 +204,28 @@ onMounted(resync)
 
 .theme-toggle {
   font-size: 15px;
+}
+
+.settings-toggle {
+  font-size: 15px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-row__label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row__label small {
+  color: var(--page-text-secondary);
+  font-size: 12px;
 }
 
 .app-main {
