@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  clearTrash,
   exportJson,
   getRecord,
+  getRecordByDate,
   importJson,
   listRecords,
+  listTrash,
+  purgeRecord,
   removeRecord,
+  restoreLocal,
+  softDeleteLocal,
   sortRecords,
   upsertRecord,
 } from './journal'
@@ -112,5 +118,71 @@ describe('journal store: 导入导出', () => {
     expect(() => importJson('not json')).toThrow()
     expect(() => importJson(JSON.stringify({}))).toThrow()
     expect(() => importJson(JSON.stringify({ records: [{ title: '无日期' }] }))).toThrow()
+  })
+})
+
+describe('journal store: 一天一篇', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('同日期无 id 新建时更新已有记录，不产生重复', () => {
+    const first = upsertRecord({ date: '2026-12-01', title: 'A' })
+    const second = upsertRecord({ date: '2026-12-01', title: 'B' })
+    const list = listRecords()
+    expect(list).toHaveLength(1)
+    expect(list[0].id).toBe(first.id)
+    expect(list[0].title).toBe('B')
+    expect(second.id).toBe(first.id)
+  })
+
+  it('getRecordByDate 按日期取记录', () => {
+    upsertRecord({ date: '2026-12-01', title: 'A' })
+    expect(getRecordByDate('2026-12-01').title).toBe('A')
+    expect(getRecordByDate('2026-12-02')).toBeNull()
+  })
+
+  it('编辑时改到已被占用的日期会报冲突', () => {
+    const a = upsertRecord({ date: '2026-12-01', title: 'A' })
+    upsertRecord({ date: '2026-12-02', title: 'B' })
+    expect(() => upsertRecord({ ...a, date: '2026-12-02' })).toThrow('该日期已有记录')
+  })
+})
+
+describe('journal store: 最近删除', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('删除移入回收站，可恢复', () => {
+    const record = upsertRecord({ date: '2026-12-01', title: 'A', content: 'c' })
+    softDeleteLocal(record.id)
+    expect(listRecords()).toHaveLength(0)
+    expect(listTrash()).toHaveLength(1)
+    expect(listTrash()[0].title).toBe('A')
+
+    restoreLocal(record.id)
+    expect(listRecords()).toHaveLength(1)
+    expect(listRecords()[0].title).toBe('A')
+    expect(listTrash()).toHaveLength(0)
+  })
+
+  it('同日期已有记录时拒绝恢复', () => {
+    const record = upsertRecord({ date: '2026-12-01', title: 'A' })
+    softDeleteLocal(record.id)
+    upsertRecord({ date: '2026-12-01', title: 'B' })
+    expect(() => restoreLocal(record.id)).toThrow('该日期已有记录')
+  })
+
+  it('purgeRecord / clearTrash 清空回收站', () => {
+    const a = upsertRecord({ date: '2026-12-01', title: 'A' })
+    const b = upsertRecord({ date: '2026-12-02', title: 'B' })
+    softDeleteLocal(a.id)
+    softDeleteLocal(b.id)
+    expect(listTrash()).toHaveLength(2)
+    purgeRecord(a.id)
+    expect(listTrash()).toHaveLength(1)
+    clearTrash()
+    expect(listTrash()).toHaveLength(0)
   })
 })

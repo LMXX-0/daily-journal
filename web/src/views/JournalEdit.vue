@@ -1,6 +1,6 @@
 <template>
   <el-card class="edit-card" shadow="never">
-    <h2 class="edit-title">{{ isEdit ? '编辑记录' : '新建记录' }}</h2>
+    <h2 class="edit-title">{{ form.id ? '编辑记录' : '新建记录' }}</h2>
 
     <el-form label-position="top">
       <el-form-item label="日期">
@@ -65,14 +65,13 @@
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getRecord, upsertAndSync } from '../store/journal'
+import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { todayString } from '../utils/date'
 
 const route = useRoute()
 const router = useRouter()
 
 const recordId = computed(() => route.params.id || null)
-const isEdit = computed(() => Boolean(recordId.value))
 const tagInput = ref('')
 
 const form = reactive({
@@ -93,15 +92,22 @@ if (recordId.value) {
   } else {
     ElMessage.warning('未找到该记录，将作为新记录创建')
   }
-}
-
-// 从日历点击空白日期进入时，用该日期预填
-if (
-  !recordId.value &&
-  typeof route.query.date === 'string' &&
-  /^\d{4}-\d{2}-\d{2}$/.test(route.query.date)
-) {
-  form.date = route.query.date
+} else {
+  // 一天一篇：从日历指定日期或今天进入时，若该日期已有记录则直接载入编辑
+  const queryDate =
+    typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date)
+      ? route.query.date
+      : todayString()
+  const existing = getRecordByDate(queryDate)
+  if (existing) {
+    form.id = existing.id
+    form.date = existing.date
+    form.title = existing.title
+    form.content = existing.content
+    form.tags = [...existing.tags]
+  } else {
+    form.date = queryDate
+  }
 }
 
 function addTag() {

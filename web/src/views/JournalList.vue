@@ -13,6 +13,9 @@
       </el-select>
       <div class="toolbar__actions">
         <el-button :loading="syncing" @click="manualSync">立即同步</el-button>
+        <el-button @click="openTrash">
+          最近删除<span v-if="trashList.length">({{ trashList.length }})</span>
+        </el-button>
         <el-button @click="onExport">导出 JSON</el-button>
         <el-button @click="triggerImport">导入 JSON</el-button>
         <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
@@ -77,6 +80,28 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="trashDialog.visible" title="最近删除" width="480px" align-center>
+      <el-empty v-if="trashList.length === 0" description="回收站是空的" :image-size="80" />
+      <div v-else class="trash-list">
+        <div v-for="item in trashList" :key="item.id" class="trash-item">
+          <div class="trash-meta">
+            <span class="trash-date">{{ item.date }}</span>
+            <span class="trash-title">{{ item.title || '（无标题）' }}</span>
+          </div>
+          <div class="trash-ops">
+            <el-button link type="primary" @click="restore(item)">恢复</el-button>
+            <el-button link type="danger" @click="purge(item)">彻底删除</el-button>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button v-if="trashList.length" type="danger" plain @click="clearTrashAll">
+          清空回收站
+        </el-button>
+        <el-button @click="trashDialog.visible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
     <input
       ref="fileInput"
       type="file"
@@ -92,7 +117,17 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import { exportJson, importJson, listRecords, previewImport, removeAndSync } from '../store/journal'
+import {
+  clearTrash,
+  exportJson,
+  importJson,
+  listRecords,
+  listTrash,
+  previewImport,
+  purgeRecord,
+  removeAndSync,
+  restoreAndSync,
+} from '../store/journal'
 import { runSync, syncState } from '../store/sync'
 
 const PAGE_SIZE = 20
@@ -107,6 +142,8 @@ const records = ref([])
 const fileInput = ref(null)
 const syncing = ref(false)
 const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
+const trashList = ref([])
+const trashDialog = reactive({ visible: false })
 
 // 搜索防抖：输入 300ms 后才真正过滤
 let searchTimer = null
@@ -133,6 +170,7 @@ watch(
 
 function load() {
   records.value = listRecords()
+  trashList.value = listTrash()
   currentPage.value = 1
 }
 
@@ -187,11 +225,11 @@ function edit(id) {
 
 async function remove(record) {
   try {
-    await ElMessageBox.confirm(`确定删除 ${record.date} 的记录吗？删除后不可恢复。`, '删除确认', {
-      type: 'warning',
-      confirmButtonText: '删除',
-      cancelButtonText: '取消',
-    })
+    await ElMessageBox.confirm(
+      `确定删除 ${record.date} 的记录吗？可在「最近删除」中恢复。`,
+      '删除确认',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    )
   } catch (err) {
     return
   }
@@ -201,7 +239,36 @@ async function remove(record) {
     ElMessage.error(result.error?.message || '删除失败')
     return
   }
-  ElMessage.success(result.synced ? '已删除' : '已删除（服务器不可用，已记入待同步，稍后自动生效）')
+  ElMessage.success(
+    result.synced ? '已移入「最近删除」' : '已移入「最近删除」（服务器不可用，稍后自动同步）'
+  )
+}
+
+function openTrash() {
+  trashList.value = listTrash()
+  trashDialog.visible = true
+}
+
+async function restore(item) {
+  const result = await restoreAndSync(item.id)
+  if (!result.saved) {
+    ElMessage.error(result.error?.message || '恢复失败')
+    return
+  }
+  load()
+  ElMessage.success(result.synced ? '已恢复' : '已恢复（服务器不可用，稍后自动同步）')
+}
+
+function purge(item) {
+  purgeRecord(item.id)
+  load()
+  ElMessage.success('已彻底删除')
+}
+
+function clearTrashAll() {
+  clearTrash()
+  load()
+  ElMessage.success('回收站已清空')
 }
 
 async function manualSync() {
@@ -402,5 +469,48 @@ async function doImport(mode) {
   color: var(--page-text-secondary);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.trash-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--page-border);
+  border-radius: 8px;
+}
+
+.trash-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.trash-date {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.trash-title {
+  color: var(--page-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-ops {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
 }
 </style>

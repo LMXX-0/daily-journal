@@ -9,6 +9,7 @@ import * as serverApi from './server'
 const RECORDS_KEY = 'daily-journal:records'
 const SETTINGS_KEY = 'daily-journal:settings'
 const TOMBSTONES_KEY = 'daily-journal:tombstones'
+const TRASH_KEY = 'daily-journal:trash'
 
 function uuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -92,27 +93,57 @@ export function getRecord(id) {
   return record ?? null
 }
 
-/** 新建或更新一条记录（仅本地缓存）；要同步到服务端请用 upsertAndSync。 */
+export function getRecordByDate(date) {
+  return listRecords().find((item) => item.date === date) ?? null
+}
+
+/**
+ * 新建或更新一条记录（仅本地缓存）；要同步到服务端请用 upsertAndSync。
+ * 一天一篇：同日期只保留一篇——新建时若该日期已有记录则更新它，
+ * 同日期的其它记录会被移入「最近删除」。
+ */
 export function upsertRecord(input) {
   const now = Date.now()
   const records = readJson(RECORDS_KEY, [])
   const normalized = normalizeRecord(input, now)
-  const index = records.findIndex((item) => item && item.id === normalized.id)
 
-  if (index >= 0) {
-    const existing = records[index]
-    records[index] = {
-      ...existing,
-      ...normalized,
-      createdAt: existing.createdAt || now,
-      updatedAt: now,
+  // 有 id 按 id 定位；否则按同日期定位（一天一篇）
+  let target = input.id ? records.find((item) => item && item.id === normalized.id) : null
+  if (!target) target = records.find((item) => item && item.date === normalized.date) || null
+
+  if (target) {
+    normalized.id = target.id
+    // 编辑已有记录且改到另一天：目标日期已被占用则报冲突
+    if (target.date !== normalized.date) {
+      const conflict = records.some(
+        (item) => item && item.id !== target.id && item.date === normalized.date
+      )
+      if (conflict) throw new Error('该日期已有记录，请选择其他日期')
     }
-  } else {
-    records.push(normalized)
   }
 
-  writeJson(RECORDS_KEY, sortRecords(records))
-  return normalized
+  // 一天一篇：同日期其它记录移入回收站
+  const duplicates = records.filter(
+    (item) => item && item.date === normalized.date && item.id !== normalized.id
+  )
+  if (duplicates.length) {
+    const trash = readJson(TRASH_KEY, [])
+    for (const duplicate of duplicates) trash.push({ ...duplicate, deletedAt: now })
+    writeJson(TRASH_KEY, trash)
+  }
+
+  const existing = records.find((item) => item && item.id === normalized.id)
+  const record = {
+    ...(existing || {}),
+    ...normalized,
+    createdAt: (existing && existing.createdAt) || now,
+    updatedAt: now,
+  }
+
+  const next = records.filter((item) => item && item.id !== record.id && item.date !== record.date)
+  next.push(record)
+  writeJson(RECORDS_KEY, sortRecords(next))
+  return record
 }
 
 /** 删除一条记录（仅本地缓存）；要同步到服务端请用 removeAndSync。 */
@@ -120,6 +151,62 @@ export function removeRecord(id) {
   const records = readJson(RECORDS_KEY, []).filter((item) => item && item.id !== id)
   writeJson(RECORDS_KEY, records)
   return records
+}
+
+// ---- 最近删除（回收站，仅本地缓存） ----
+
+export function listTrash() {
+  const list = readJson(TRASH_KEY, [])
+  return Array.isArray(list)
+    ? [...list].sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0))
+    : []
+}
+
+/** 把某条记录移入回收站（仅本地）。 */
+export function softDeleteLocal(id) {
+  const record = getRecord(id)
+  if (!record) throw new Error('记录不存在')
+  writeJson(
+    RECORDS_KEY,
+    readJson(RECORDS_KEY, []).filter((item) => item && item.id !== id)
+  )
+  const trash = readJson(TRASH_KEY, [])
+  trash.push({ ...record, deletedAt: Date.now() })
+  writeJson(TRASH_KEY, trash)
+  return record
+}
+
+/** 从回收站恢复（仅本地）；同日期已有记录时拒绝恢复。 */
+export function restoreLocal(id) {
+  const trash = readJson(TRASH_KEY, [])
+  const entry = trash.find((item) => item && item.id === id)
+  if (!entry) throw new Error('回收站中找不到该记录')
+  if (getRecordByDate(entry.date)) throw new Error('该日期已有记录，无法恢复')
+
+  const record = { ...entry }
+  delete record.deletedAt
+  const restored = { ...record, updatedAt: Date.now() }
+  writeJson(
+    TRASH_KEY,
+    trash.filter((item) => item && item.id !== id)
+  )
+  const records = readJson(RECORDS_KEY, [])
+  records.push(restored)
+  writeJson(RECORDS_KEY, sortRecords(records))
+  return restored
+}
+
+/** 从回收站彻底删除一条。 */
+export function purgeRecord(id) {
+  writeJson(
+    TRASH_KEY,
+    readJson(TRASH_KEY, []).filter((item) => item && item.id !== id)
+  )
+}
+
+/** 清空回收站。 */
+export function clearTrash() {
+  writeJson(TRASH_KEY, [])
 }
 
 export function exportJson() {
@@ -242,10 +329,10 @@ export async function upsertAndSync(input) {
   }
 }
 
-/** 删除并同步到服务端；离线时保留墓碑，待下次同步时在服务端生效。 */
+/** 删除并同步到服务端（移入「最近删除」）；离线时保留墓碑。 */
 export async function removeAndSync(id) {
   try {
-    removeRecord(id)
+    softDeleteLocal(id)
   } catch (err) {
     return { saved: false, synced: false, error: err }
   }
@@ -263,6 +350,29 @@ export async function removeAndSync(id) {
     } catch (err) {
       // 清理墓碑失败无碍，下次同步会再次应用删除
     }
+    return { saved: true, synced: true }
+  } catch (err) {
+    return { saved: true, synced: false }
+  }
+}
+
+/** 从「最近删除」恢复并同步。 */
+export async function restoreAndSync(id) {
+  let record
+  try {
+    record = restoreLocal(id)
+  } catch (err) {
+    return { saved: false, synced: false, error: err }
+  }
+
+  try {
+    clearTombstone(id)
+  } catch (err) {
+    // 忽略
+  }
+
+  try {
+    await serverApi.putRecords([record])
     return { saved: true, synced: true }
   } catch (err) {
     return { saved: true, synced: false }
