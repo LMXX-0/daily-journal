@@ -20,7 +20,10 @@
           </div>
           <div class="app-header__right">
             <span class="sync-status" :class="syncState.status" :title="syncTip" @click="resync">
-              {{ syncText }}
+              {{ syncText
+              }}<span v-if="syncState.status === 'synced'" class="sync-count"
+                >· {{ syncState.total }} 条</span
+              >
             </span>
             <el-button
               class="theme-toggle"
@@ -73,8 +76,8 @@ initSettings()
 const settingsOpen = ref(false)
 
 const syncText = computed(() => {
-  if (syncState.status === 'synced') return `已同步 · ${syncState.total} 条`
-  if (syncState.status === 'offline') return '离线 · 本地缓存'
+  if (syncState.status === 'synced') return '已同步'
+  if (syncState.status === 'offline') return '离线'
   return '同步中…'
 })
 
@@ -133,6 +136,7 @@ onMounted(resync)
   font-size: 14px;
   color: var(--page-text-secondary);
   text-decoration: none;
+  white-space: nowrap;
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -164,6 +168,7 @@ onMounted(resync)
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .brand__sub {
@@ -238,21 +243,40 @@ onMounted(resync)
 
 @media (max-width: 560px) {
   .app-header__inner {
-    padding: 12px 16px;
-    gap: 10px;
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .brand__sub {
     display: none;
   }
 
+  .brand__logo {
+    font-size: 18px;
+  }
+
+  .brand__name {
+    font-size: 16px;
+  }
+
   .app-header__left {
-    gap: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .app-nav__item {
-    padding: 6px 8px;
+    padding: 5px 8px;
     font-size: 13px;
+  }
+
+  .sync-status {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+
+  .sync-count {
+    display: none;
   }
 
   .app-main {
