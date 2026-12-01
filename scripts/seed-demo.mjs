@@ -43,6 +43,9 @@ const contents = [
   '十二点前就睡了，久违的早睡。',
 ]
 
+const markdownSample =
+  '# 十一月的最后一天\n\n今天把 **每日记录** 的 Markdown 预览做完了，顺便整理了清单：\n\n- 深色模式\n- PWA\n- Markdown 预览\n\n> 明天就是十二月了。'
+
 const tagsPool = [
   ['运动'],
   ['工作'],
@@ -103,7 +106,7 @@ dates.forEach((date, index) => {
     id: `seed-${date}`,
     date,
     title: titles[index % titles.length],
-    content: contents[index % contents.length],
+    content: date === '2026-11-30' ? markdownSample : contents[index % contents.length],
     tags: tagsPool[index % tagsPool.length],
     createdAt: ts,
     updatedAt: ts,

@@ -129,6 +129,7 @@ import {
   restoreAndSync,
 } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
+import { stripMarkdown } from '../utils/markdown-text'
 
 const PAGE_SIZE = 20
 const PAGINATE_THRESHOLD = 200
@@ -213,9 +214,7 @@ const emptyText = computed(() =>
 )
 
 function preview(text) {
-  const t = String(text || '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const t = stripMarkdown(text)
   return t.length > 140 ? `${t.slice(0, 140)}…` : t || '（无正文）'
 }
 

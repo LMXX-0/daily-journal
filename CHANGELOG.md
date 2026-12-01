@@ -4,6 +4,11 @@
 
 ## 2026-12-01
 
+### 4.1 Markdown 编辑与预览 · 2026-12-01 11:12
+- 编辑页正文新增「编辑 / 预览」切换，预览用 `marked` 渲染、`DOMPurify` 消毒防止 XSS；
+- 正文仍存原始 Markdown；列表摘要用轻量 `stripMarkdown` 转纯文本（不引入渲染库，不影响首屏体积）；
+- 新增 `web/src/utils/markdown.js`（渲染）与 `web/src/utils/markdown-text.js`（纯文本）。
+
 ### 4.3 深色模式 + PWA + 响应式 · 2026-12-01 11:03
 - 深色模式：顶栏新增 🌙/☀️ 切换，偏好保存到 settings，首次跟随系统；引入 Element Plus 暗色变量 + 自定义语义色变量（`--page-surface` 等）；
 - PWA：新增 `manifest.webmanifest`、Service Worker（静态资源缓存优先、导航网络优先回退）、应用图标，支持离线与安装；

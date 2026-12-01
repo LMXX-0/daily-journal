@@ -45,12 +45,27 @@
       </el-form-item>
 
       <el-form-item label="正文">
-        <el-input
-          v-model="form.content"
-          type="textarea"
-          :rows="12"
-          placeholder="今天发生了什么、做了什么、想了些什么……"
-        />
+        <div class="content-editor">
+          <div class="content-editor__bar">
+            <el-radio-group v-model="contentMode" size="small">
+              <el-radio-button value="edit">编辑</el-radio-button>
+              <el-radio-button value="preview">预览</el-radio-button>
+            </el-radio-group>
+            <span class="content-editor__hint">支持 Markdown</span>
+          </div>
+          <el-input
+            v-if="contentMode === 'edit'"
+            v-model="form.content"
+            type="textarea"
+            :rows="12"
+            placeholder="支持 Markdown：用 # 标题、**加粗**、- 列表、`代码` 等排版……"
+          />
+          <div v-else class="markdown-preview">
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div v-if="renderedContent" v-html="renderedContent" />
+            <p v-else class="markdown-preview__empty">（没有内容可预览）</p>
+          </div>
+        </div>
       </el-form-item>
     </el-form>
 
@@ -67,6 +82,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { todayString } from '../utils/date'
+import { renderMarkdown } from '../utils/markdown'
 
 const route = useRoute()
 const router = useRouter()
@@ -109,6 +125,9 @@ if (recordId.value) {
     form.date = queryDate
   }
 }
+
+const contentMode = ref('edit')
+const renderedContent = computed(() => renderMarkdown(form.content))
 
 function addTag() {
   const tag = tagInput.value.trim()
@@ -156,6 +175,121 @@ async function save() {
 
 .full {
   width: 100%;
+}
+
+.content-editor {
+  width: 100%;
+}
+
+.content-editor__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.content-editor__hint {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
+.markdown-preview {
+  min-height: 240px;
+  padding: 12px 16px;
+  border: 1px solid var(--page-border);
+  border-radius: 8px;
+  background: var(--page-surface);
+  line-height: 1.8;
+  word-break: break-word;
+}
+
+.markdown-preview__empty {
+  margin: 0;
+  color: var(--page-text-secondary);
+}
+
+.markdown-preview :deep(h1),
+.markdown-preview :deep(h2),
+.markdown-preview :deep(h3),
+.markdown-preview :deep(h4) {
+  margin: 16px 0 8px;
+  line-height: 1.4;
+}
+
+.markdown-preview :deep(h1) {
+  font-size: 22px;
+}
+
+.markdown-preview :deep(h2) {
+  font-size: 19px;
+}
+
+.markdown-preview :deep(h3) {
+  font-size: 17px;
+}
+
+.markdown-preview :deep(p) {
+  margin: 8px 0;
+}
+
+.markdown-preview :deep(ul),
+.markdown-preview :deep(ol) {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.markdown-preview :deep(li) {
+  margin: 4px 0;
+}
+
+.markdown-preview :deep(code) {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--page-hover);
+  font-size: 0.92em;
+}
+
+.markdown-preview :deep(pre) {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--page-hover);
+  overflow-x: auto;
+}
+
+.markdown-preview :deep(pre code) {
+  padding: 0;
+  background: transparent;
+}
+
+.markdown-preview :deep(blockquote) {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--page-border);
+  color: var(--page-text-secondary);
+}
+
+.markdown-preview :deep(a) {
+  color: #409eff;
+}
+
+.markdown-preview :deep(img) {
+  max-width: 100%;
+}
+
+.markdown-preview :deep(hr) {
+  border: none;
+  border-top: 1px solid var(--page-border);
+  margin: 12px 0;
+}
+
+.markdown-preview :deep(table) {
+  border-collapse: collapse;
+}
+
+.markdown-preview :deep(th),
+.markdown-preview :deep(td) {
+  border: 1px solid var(--page-border);
+  padding: 4px 8px;
 }
 
 .tag-editor {
