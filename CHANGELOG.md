@@ -4,6 +4,12 @@
 
 ## 2026-12-01
 
+### 工程化：ESLint + Prettier + 提交钩子
+- 根目录引入 ESLint（flat config，eslint-plugin-vue + prettier 兼容）与 Prettier；
+- 新增 `npm run lint` / `npm run lint:fix` / `npm run format`；
+- husky + lint-staged：`pre-commit` 钩子对暂存文件自动 `eslint --fix` + `prettier --write`；
+- 现有代码一次性格式规范化（文档 md 除外）。
+
 ### 写入容错 + 导入导出体验 + 行尾统一
 - 保存/删除失败（如 localStorage 配额超限）不再静默：给出明确提示、保留编辑内容，不再误报「已保存」；
 - 导入前弹出确认：展示有效/无效条数，并可选「合并」或「覆盖」；
