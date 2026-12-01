@@ -19,7 +19,7 @@ export default [
     },
   },
   {
-    files: ['server/src/**/*.js'],
+    files: ['server/src/**/*.js', 'scripts/**/*.{js,mjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
