@@ -3,10 +3,20 @@
     <div class="app-shell">
       <header class="app-header">
         <div class="app-header__inner">
-          <div class="brand" @click="$router.push('/')">
-            <span class="brand__logo">📔</span>
-            <span class="brand__name">每日记录</span>
-            <span class="brand__sub">Daily Journal</span>
+          <div class="app-header__left">
+            <div class="brand" @click="$router.push('/')">
+              <span class="brand__logo">📔</span>
+              <span class="brand__name">每日记录</span>
+              <span class="brand__sub">Daily Journal</span>
+            </div>
+            <nav class="app-nav">
+              <router-link to="/" class="app-nav__item" exact-active-class="is-active"
+                >记录</router-link
+              >
+              <router-link to="/calendar" class="app-nav__item" active-class="is-active"
+                >日历</router-link
+              >
+            </nav>
           </div>
           <span class="sync-status" :class="syncState.status" :title="syncTip" @click="resync">
             {{ syncText }}
@@ -67,6 +77,38 @@ onMounted(resync)
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.app-header__left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.app-nav__item {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--page-text-secondary);
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-nav__item:hover {
+  background: #f0f2f5;
+}
+
+.app-nav__item.is-active {
+  color: #409eff;
+  background: #ecf5ff;
+  font-weight: 600;
 }
 
 .brand {

@@ -8,6 +8,9 @@
         clearable
         :prefix-icon="Search"
       />
+      <el-select v-model="selectedTag" class="toolbar__tag" placeholder="全部标签" clearable>
+        <el-option v-for="tag in allTags" :key="tag" :label="tag" :value="tag" />
+      </el-select>
       <div class="toolbar__actions">
         <el-button :loading="syncing" @click="manualSync">立即同步</el-button>
         <el-button @click="onExport">导出 JSON</el-button>
@@ -98,6 +101,7 @@ const PAGINATE_THRESHOLD = 200
 const router = useRouter()
 const keyword = ref('')
 const searchTerm = ref('')
+const selectedTag = ref('')
 const currentPage = ref(1)
 const records = ref([])
 const fileInput = ref(null)
@@ -115,6 +119,10 @@ watch(keyword, (val) => {
 })
 onUnmounted(() => clearTimeout(searchTimer))
 
+watch(selectedTag, () => {
+  currentPage.value = 1
+})
+
 onMounted(load)
 
 // 同步完成后自动刷新列表（App 启动同步 / 手动同步 / 导入后同步都会触发）
@@ -128,10 +136,22 @@ function load() {
   currentPage.value = 1
 }
 
+const allTags = computed(() => {
+  const set = new Set()
+  for (const record of records.value) {
+    for (const tag of record.tags || []) set.add(tag)
+  }
+  return [...set].sort()
+})
+
 const filteredRecords = computed(() => {
+  let list = records.value
+  if (selectedTag.value) {
+    list = list.filter((record) => (record.tags || []).includes(selectedTag.value))
+  }
   const k = searchTerm.value.trim().toLowerCase()
-  if (!k) return records.value
-  return records.value.filter(
+  if (!k) return list
+  return list.filter(
     (record) =>
       String(record.title || '')
         .toLowerCase()
@@ -284,6 +304,10 @@ async function doImport(mode) {
   flex: 1;
   min-width: 200px;
   max-width: 360px;
+}
+
+.toolbar__tag {
+  width: 140px;
 }
 
 .toolbar__actions {

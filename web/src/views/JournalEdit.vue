@@ -66,6 +66,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, upsertAndSync } from '../store/journal'
+import { todayString } from '../utils/date'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,12 +74,6 @@ const router = useRouter()
 const recordId = computed(() => route.params.id || null)
 const isEdit = computed(() => Boolean(recordId.value))
 const tagInput = ref('')
-
-function todayString() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 const form = reactive({
   id: recordId.value,
@@ -98,6 +93,15 @@ if (recordId.value) {
   } else {
     ElMessage.warning('未找到该记录，将作为新记录创建')
   }
+}
+
+// 从日历点击空白日期进入时，用该日期预填
+if (
+  !recordId.value &&
+  typeof route.query.date === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(route.query.date)
+) {
+  form.date = route.query.date
 }
 
 function addTag() {
