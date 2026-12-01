@@ -19,11 +19,18 @@
     <el-empty v-if="filteredRecords.length === 0" :description="emptyText" />
 
     <div v-else class="records">
-      <el-card v-for="record in filteredRecords" :key="record.id" class="record-card" shadow="hover">
+      <el-card
+        v-for="record in filteredRecords"
+        :key="record.id"
+        class="record-card"
+        shadow="hover"
+      >
         <div class="record-head">
           <div class="record-meta">
             <span class="record-date">{{ record.date }}</span>
-            <span v-if="record.mood" class="record-mood" :title="moodText(record.mood)">{{ moodEmoji(record.mood) }}</span>
+            <span v-if="record.mood" class="record-mood" :title="moodText(record.mood)">{{
+              moodEmoji(record.mood)
+            }}</span>
             <el-tag
               v-for="tag in record.tags"
               :key="tag"
@@ -90,7 +97,10 @@ const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' }
 onMounted(load)
 
 // 同步完成后自动刷新列表（App 启动同步 / 手动同步 / 导入后同步都会触发）
-watch(() => syncState.version, () => load())
+watch(
+  () => syncState.version,
+  () => load()
+)
 
 function load() {
   records.value = listRecords()
@@ -101,8 +111,12 @@ const filteredRecords = computed(() => {
   if (!k) return records.value
   return records.value.filter(
     (record) =>
-      String(record.title || '').toLowerCase().includes(k) ||
-      String(record.content || '').toLowerCase().includes(k)
+      String(record.title || '')
+        .toLowerCase()
+        .includes(k) ||
+      String(record.content || '')
+        .toLowerCase()
+        .includes(k)
   )
 })
 
@@ -111,7 +125,9 @@ const emptyText = computed(() =>
 )
 
 function preview(text) {
-  const t = String(text || '').replace(/\s+/g, ' ').trim()
+  const t = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
   return t.length > 140 ? `${t.slice(0, 140)}…` : t || '（无正文）'
 }
 
@@ -121,11 +137,11 @@ function edit(id) {
 
 async function remove(record) {
   try {
-    await ElMessageBox.confirm(
-      `确定删除 ${record.date} 的记录吗？删除后不可恢复。`,
-      '删除确认',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
-    )
+    await ElMessageBox.confirm(`确定删除 ${record.date} 的记录吗？删除后不可恢复。`, '删除确认', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    })
   } catch (err) {
     return
   }
@@ -135,9 +151,7 @@ async function remove(record) {
     ElMessage.error(result.error?.message || '删除失败')
     return
   }
-  ElMessage.success(
-    result.synced ? '已删除' : '已删除（服务器不可用，已记入待同步，稍后自动生效）'
-  )
+  ElMessage.success(result.synced ? '已删除' : '已删除（服务器不可用，已记入待同步，稍后自动生效）')
 }
 
 async function manualSync() {

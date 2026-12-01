@@ -12,7 +12,7 @@ async function request(url, options = {}) {
     const res = await fetch(url, {
       headers: { 'Content-Type': 'application/json' },
       ...options,
-      signal: controller.signal
+      signal: controller.signal,
     })
     if (!res.ok) {
       throw new Error(`请求失败（HTTP ${res.status}）`)
@@ -32,7 +32,7 @@ export function fetchRecords() {
 export function putRecords(records) {
   return request(BASE, {
     method: 'PUT',
-    body: JSON.stringify({ records })
+    body: JSON.stringify({ records }),
   })
 }
 
@@ -40,7 +40,7 @@ export function putRecords(records) {
 export function replaceRecords(records) {
   return request(`${BASE}/replace`, {
     method: 'POST',
-    body: JSON.stringify({ records })
+    body: JSON.stringify({ records }),
   })
 }
 

@@ -4,7 +4,7 @@
 export const MOOD_OPTIONS = [
   { value: 'happy', emoji: '😊', text: '开心' },
   { value: 'neutral', emoji: '😐', text: '平常' },
-  { value: 'sad', emoji: '😔', text: '低落' }
+  { value: 'sad', emoji: '😔', text: '低落' },
 ]
 
 export function moodEmoji(value) {

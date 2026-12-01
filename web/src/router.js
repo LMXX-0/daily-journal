@@ -5,6 +5,6 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'list', component: () => import('./views/JournalList.vue') },
-    { path: '/edit/:id?', name: 'edit', component: () => import('./views/JournalEdit.vue') }
-  ]
+    { path: '/edit/:id?', name: 'edit', component: () => import('./views/JournalEdit.vue') },
+  ],
 })

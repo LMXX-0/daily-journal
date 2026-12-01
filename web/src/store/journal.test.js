@@ -6,7 +6,7 @@ import {
   listRecords,
   removeRecord,
   sortRecords,
-  upsertRecord
+  upsertRecord,
 } from './journal'
 
 const KEY = 'daily-journal:records'
@@ -30,7 +30,12 @@ describe('journal store: 本地读写', () => {
   })
 
   it('缺少 date 的脏记录会被过滤', () => {
-    seed(JSON.stringify([{ id: 'x', title: 'no date' }, { id: 'y', date: '2026-12-01' }]))
+    seed(
+      JSON.stringify([
+        { id: 'x', title: 'no date' },
+        { id: 'y', date: '2026-12-01' },
+      ])
+    )
     expect(listRecords()).toHaveLength(1)
     expect(listRecords()[0].id).toBe('y')
   })
@@ -65,7 +70,7 @@ describe('journal store: 本地读写', () => {
     const sorted = sortRecords([
       { id: '1', date: '2026-11-01', updatedAt: 1 },
       { id: '2', date: '2026-12-01', updatedAt: 1 },
-      { id: '3', date: '2026-12-01', updatedAt: 2 }
+      { id: '3', date: '2026-12-01', updatedAt: 2 },
     ])
     expect(sorted.map((r) => r.id)).toEqual(['3', '2', '1'])
   })

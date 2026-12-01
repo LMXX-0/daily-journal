@@ -68,7 +68,7 @@ function normalizeRecord(input, now) {
           .slice(0, 20)
       : [],
     createdAt: Number(input.createdAt) || now,
-    updatedAt: Number(input.updatedAt) || now
+    updatedAt: Number(input.updatedAt) || now,
   }
 }
 
@@ -106,7 +106,7 @@ export function upsertRecord(input) {
       ...existing,
       ...normalized,
       createdAt: existing.createdAt || now,
-      updatedAt: now
+      updatedAt: now,
     }
   } else {
     records.push(normalized)
@@ -129,7 +129,7 @@ export function exportJson() {
       app: 'daily-journal',
       version: 1,
       exportedAt: new Date().toISOString(),
-      records: listRecords()
+      records: listRecords(),
     },
     null,
     2

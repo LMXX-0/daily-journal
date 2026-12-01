@@ -19,7 +19,7 @@ app.get('/api/health', (req, res) => {
     storage: 'server-file',
     records: readStore().length,
     webBuilt,
-    time: new Date().toISOString()
+    time: new Date().toISOString(),
   })
 })
 
@@ -69,9 +69,7 @@ if (webBuilt) {
   })
 } else {
   app.get('/', (req, res) => {
-    res
-      .type('text/plain')
-      .send('daily-journal: 前端尚未构建。请先执行 `cd web && npm run build`。')
+    res.type('text/plain').send('daily-journal: 前端尚未构建。请先执行 `cd web && npm run build`。')
   })
 }
 

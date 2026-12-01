@@ -7,7 +7,7 @@ import { syncWithServer } from './journal'
 export const syncState = reactive({
   status: 'idle', // idle | syncing | synced | offline
   total: 0,
-  version: 0
+  version: 0,
 })
 
 /** 执行一次同步并更新全局状态；失败时抛错并标记离线。 */

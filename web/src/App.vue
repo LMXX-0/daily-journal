@@ -8,12 +8,7 @@
             <span class="brand__name">每日记录</span>
             <span class="brand__sub">Daily Journal</span>
           </div>
-          <span
-            class="sync-status"
-            :class="syncState.status"
-            :title="syncTip"
-            @click="resync"
-          >
+          <span class="sync-status" :class="syncState.status" :title="syncTip" @click="resync">
             {{ syncText }}
           </span>
         </div>

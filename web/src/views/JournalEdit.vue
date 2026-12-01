@@ -104,7 +104,7 @@ const form = reactive({
   title: '',
   content: '',
   mood: '',
-  tags: []
+  tags: [],
 })
 
 if (recordId.value) {
@@ -191,7 +191,10 @@ async function save() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .mood-icon:hover {
