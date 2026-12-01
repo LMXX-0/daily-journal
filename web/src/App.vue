@@ -18,9 +18,20 @@
               >
             </nav>
           </div>
-          <span class="sync-status" :class="syncState.status" :title="syncTip" @click="resync">
-            {{ syncText }}
-          </span>
+          <div class="app-header__right">
+            <span class="sync-status" :class="syncState.status" :title="syncTip" @click="resync">
+              {{ syncText }}
+            </span>
+            <el-button
+              class="theme-toggle"
+              circle
+              text
+              :title="isDark ? '切换到浅色' : '切换到深色'"
+              @click="toggleTheme"
+            >
+              {{ isDark ? '☀️' : '🌙' }}
+            </el-button>
+          </div>
         </div>
       </header>
       <main class="app-main">
@@ -34,6 +45,9 @@
 import { computed, onMounted } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
+import { initTheme, isDark, toggleTheme } from './store/theme'
+
+initTheme()
 
 const syncText = computed(() => {
   if (syncState.status === 'synced') return `已同步 · ${syncState.total} 条`
@@ -62,7 +76,7 @@ onMounted(resync)
 }
 
 .app-header {
-  background: #fff;
+  background: var(--page-surface);
   border-bottom: 1px solid var(--page-border);
   position: sticky;
   top: 0;
@@ -102,12 +116,12 @@ onMounted(resync)
 }
 
 .app-nav__item:hover {
-  background: #f0f2f5;
+  background: var(--page-hover);
 }
 
 .app-nav__item.is-active {
   color: #409eff;
-  background: #ecf5ff;
+  background: var(--page-accent-soft);
   font-weight: 600;
 }
 
@@ -146,17 +160,27 @@ onMounted(resync)
 
 .sync-status.syncing {
   color: #909399;
-  background: #f0f2f5;
+  background: var(--page-hover);
 }
 
 .sync-status.synced {
   color: #529b2e;
-  background: #eef7ec;
+  background: rgba(82, 155, 46, 0.14);
 }
 
 .sync-status.offline {
   color: #e6a23c;
-  background: #fdf6ec;
+  background: rgba(230, 162, 60, 0.14);
+}
+
+.app-header__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle {
+  font-size: 15px;
 }
 
 .app-main {
@@ -165,5 +189,29 @@ onMounted(resync)
   max-width: 880px;
   margin: 0 auto;
   padding: 24px;
+}
+
+@media (max-width: 560px) {
+  .app-header__inner {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .brand__sub {
+    display: none;
+  }
+
+  .app-header__left {
+    gap: 12px;
+  }
+
+  .app-nav__item {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .app-main {
+    padding: 16px;
+  }
 }
 </style>

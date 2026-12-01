@@ -4,6 +4,12 @@
 
 ## 2026-12-01
 
+### 4.3 深色模式 + PWA + 响应式 · 2026-12-01 11:03
+- 深色模式：顶栏新增 🌙/☀️ 切换，偏好保存到 settings，首次跟随系统；引入 Element Plus 暗色变量 + 自定义语义色变量（`--page-surface` 等）；
+- PWA：新增 `manifest.webmanifest`、Service Worker（静态资源缓存优先、导航网络优先回退）、应用图标，支持离线与安装；
+- 响应式：窄屏（≤560px）适配顶栏、导航、工具栏、弹窗与页面留白；
+- 新增 `web/src/store/theme.js`、`scripts/gen-icons.py`。
+
 ### 变更记录补充时间戳 · 2026-12-01 10:59
 - 为 CHANGELOG 中每个改动条目补充时间戳，后续每次改动同步标注。
 

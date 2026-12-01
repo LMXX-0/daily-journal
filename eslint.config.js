@@ -11,7 +11,7 @@ export default [
   ...pluginVue.configs['flat/recommended'],
   prettierConfig,
   {
-    files: ['web/src/**/*.{js,vue}'],
+    files: ['web/src/**/*.{js,vue}', 'web/public/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

@@ -513,4 +513,19 @@ async function doImport(mode) {
   gap: 4px;
   flex-shrink: 0;
 }
+
+@media (max-width: 560px) {
+  .toolbar__search {
+    max-width: none;
+  }
+
+  .toolbar__tag {
+    width: 100%;
+  }
+
+  .toolbar__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}
 </style>

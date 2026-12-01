@@ -226,7 +226,7 @@ function onDayClick(cell) {
   aspect-ratio: 1 / 1;
   border: 1px solid var(--page-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--page-surface);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -256,7 +256,7 @@ function onDayClick(cell) {
 
 .day-cell.has-record {
   border-color: #409eff;
-  background: #ecf5ff;
+  background: var(--page-accent-soft);
 }
 
 .day-number {
