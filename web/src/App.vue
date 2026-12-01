@@ -7,6 +7,14 @@
           <span class="brand__name">每日记录</span>
           <span class="brand__sub">Daily Journal</span>
         </div>
+        <span
+          class="sync-status"
+          :class="syncState.status"
+          :title="syncTip"
+          @click="resync"
+        >
+          {{ syncText }}
+        </span>
       </div>
     </header>
     <main class="app-main">
@@ -16,6 +24,26 @@
 </template>
 
 <script setup>
+import { computed, onMounted } from 'vue'
+import { runSync, syncState } from './store/sync'
+
+const syncText = computed(() => {
+  if (syncState.status === 'synced') return `已同步 · ${syncState.total} 条`
+  if (syncState.status === 'offline') return '离线 · 本地缓存'
+  return '同步中…'
+})
+
+const syncTip = computed(() =>
+  syncState.status === 'offline'
+    ? '无法连接服务器，数据暂存本地，服务器恢复后会自动同步。点击重试。'
+    : '数据已同步到服务器。点击重新同步。'
+)
+
+function resync() {
+  runSync().catch(() => {})
+}
+
+onMounted(resync)
 </script>
 
 <style scoped>
@@ -39,6 +67,8 @@
   padding: 14px 24px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .brand {
@@ -63,6 +93,30 @@
   font-size: 12px;
   color: var(--page-text-secondary);
   margin-top: 4px;
+}
+
+.sync-status {
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.sync-status.syncing {
+  color: #909399;
+  background: #f0f2f5;
+}
+
+.sync-status.synced {
+  color: #529b2e;
+  background: #eef7ec;
+}
+
+.sync-status.offline {
+  color: #e6a23c;
+  background: #fdf6ec;
 }
 
 .app-main {

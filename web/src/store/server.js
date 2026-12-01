@@ -1,0 +1,50 @@
+/**
+ * 服务端记录 API 封装（对应 server/src/index.js 的 /api/records*）。
+ * 所有方法失败时抛出 Error，由调用方决定降级为「本地缓存」。
+ */
+
+const BASE = '/api/records'
+
+async function request(url, options = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+      signal: controller.signal
+    })
+    if (!res.ok) {
+      throw new Error(`请求失败（HTTP ${res.status}）`)
+    }
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 拉取全部记录 */
+export function fetchRecords() {
+  return request(BASE)
+}
+
+/** 合并写入（单条新建/编辑） */
+export function putRecords(records) {
+  return request(BASE, {
+    method: 'PUT',
+    body: JSON.stringify({ records })
+  })
+}
+
+/** 全量替换（启动同步） */
+export function replaceRecords(records) {
+  return request(`${BASE}/replace`, {
+    method: 'POST',
+    body: JSON.stringify({ records })
+  })
+}
+
+/** 删除单条 */
+export function deleteRecord(id) {
+  return request(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}

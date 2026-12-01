@@ -73,7 +73,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getRecord, upsertRecord } from '../store/journal'
+import { getRecord, upsertAndSync } from '../store/journal'
 
 const route = useRoute()
 const router = useRouter()
@@ -123,7 +123,7 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
-function save() {
+async function save() {
   if (!form.date) {
     ElMessage.warning('请先选择日期')
     return
@@ -132,8 +132,10 @@ function save() {
     ElMessage.warning('标题和正文不能都为空')
     return
   }
-  upsertRecord(form)
-  ElMessage.success('已保存')
+  const { synced } = await upsertAndSync(form)
+  ElMessage.success(
+    synced ? '已保存并同步到服务器' : '已保存到本地（服务器不可用，稍后自动同步）'
+  )
   router.push('/')
 }
 </script>

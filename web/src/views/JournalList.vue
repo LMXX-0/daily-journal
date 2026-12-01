@@ -9,6 +9,7 @@
         :prefix-icon="Search"
       />
       <div class="toolbar__actions">
+        <el-button :loading="syncing" @click="manualSync">立即同步</el-button>
         <el-button @click="onExport">导出 JSON</el-button>
         <el-button @click="triggerImport">导入 JSON</el-button>
         <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
@@ -54,11 +55,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import { exportJson, importJson, listRecords, removeRecord } from '../store/journal'
+import { exportJson, importJson, listRecords, removeAndSync } from '../store/journal'
+import { runSync, syncState } from '../store/sync'
 
 const MOODS = {
   happy: '😊 开心',
@@ -70,8 +72,12 @@ const router = useRouter()
 const keyword = ref('')
 const records = ref([])
 const fileInput = ref(null)
+const syncing = ref(false)
 
 onMounted(load)
+
+// 同步完成后自动刷新列表（App 启动同步 / 手动同步 / 导入后同步都会触发）
+watch(() => syncState.version, () => load())
 
 function load() {
   records.value = listRecords()
@@ -114,9 +120,21 @@ async function remove(record) {
   } catch (err) {
     return
   }
-  removeRecord(record.id)
+  const { synced } = await removeAndSync(record.id)
   load()
-  ElMessage.success('已删除')
+  ElMessage.success(synced ? '已删除' : '已删除（服务器不可用，已记入待同步，稍后自动生效）')
+}
+
+async function manualSync() {
+  syncing.value = true
+  try {
+    const result = await runSync()
+    ElMessage.success(`已同步，共 ${result.total} 条`)
+  } catch (err) {
+    ElMessage.warning('同步失败，将使用本地缓存')
+  } finally {
+    syncing.value = false
+  }
 }
 
 function dateStamp() {
@@ -148,13 +166,18 @@ function onImportFile(event) {
   if (!file) return
 
   const reader = new FileReader()
-  reader.onload = () => {
+  reader.onload = async () => {
     try {
       const result = importJson(String(reader.result))
       load()
-      ElMessage.success(
-        `导入成功：有效 ${result.imported} 条，当前共 ${result.total} 条`
-      )
+      let message = `导入成功：有效 ${result.imported} 条，当前共 ${result.total} 条`
+      try {
+        await runSync()
+        message += '（已同步到服务器）'
+      } catch (err) {
+        message += '（服务器不可用，已存本地，稍后自动同步）'
+      }
+      ElMessage.success(message)
     } catch (err) {
       ElMessage.error(`导入失败：${err.message}`)
     } finally {

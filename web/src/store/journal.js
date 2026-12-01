@@ -1,10 +1,14 @@
 /**
- * 每日记录的数据层：localStorage 是唯一的数据源。
+ * 每日记录的数据层。
+ * - localStorage 是本地缓存（离线可用、秒开）；
+ * - 服务端文件（server/data/journal.json）是权威存储，防止清缓存丢数据。
  * 组件不要直接读写 localStorage，一律通过这里的方法。
  */
+import * as serverApi from './server'
 
 const RECORDS_KEY = 'daily-journal:records'
 const SETTINGS_KEY = 'daily-journal:settings'
+const TOMBSTONES_KEY = 'daily-journal:tombstones'
 
 function uuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -65,6 +69,8 @@ export function sortRecords(records) {
   })
 }
 
+// ---- 本地读写 ----
+
 export function listRecords() {
   const list = readJson(RECORDS_KEY, [])
   return Array.isArray(list) ? sortRecords(list.filter(isRecordLike)) : []
@@ -75,7 +81,7 @@ export function getRecord(id) {
   return record ?? null
 }
 
-/** 新建或更新一条记录；有 id 走更新，否则新建。 */
+/** 新建或更新一条记录（仅本地缓存）；要同步到服务端请用 upsertAndSync。 */
 export function upsertRecord(input) {
   const now = Date.now()
   const records = readJson(RECORDS_KEY, [])
@@ -98,13 +104,13 @@ export function upsertRecord(input) {
   return normalized
 }
 
+/** 删除一条记录（仅本地缓存）；要同步到服务端请用 removeAndSync。 */
 export function removeRecord(id) {
   const records = readJson(RECORDS_KEY, []).filter((item) => item && item.id !== id)
   writeJson(RECORDS_KEY, records)
   return records
 }
 
-/** 导出为带元信息的 JSON 文本 */
 export function exportJson() {
   return JSON.stringify(
     {
@@ -119,9 +125,8 @@ export function exportJson() {
 }
 
 /**
- * 从 JSON 文本导入记录。
+ * 从 JSON 文本导入记录（仅本地缓存）。
  * mode = 'merge'（默认）合并，同 id 保留较新；mode = 'replace' 覆盖全部。
- * 返回 { imported, total }；格式非法时抛出带中文提示的 Error。
  */
 export function importJson(text, { mode = 'merge' } = {}) {
   let parsed
@@ -165,4 +170,81 @@ export function saveSettings(patch) {
   const next = { ...getSettings(), ...patch }
   writeJson(SETTINGS_KEY, next)
   return next
+}
+
+// ---- 服务端同步 ----
+
+function listTombstones() {
+  const list = readJson(TOMBSTONES_KEY, [])
+  return Array.isArray(list) ? list : []
+}
+
+function writeTombstones(list) {
+  writeJson(TOMBSTONES_KEY, list)
+}
+
+function addTombstone(id) {
+  const list = listTombstones().filter((item) => item && item.id !== id)
+  list.push({ id, deletedAt: Date.now() })
+  writeTombstones(list)
+}
+
+function clearTombstone(id) {
+  writeTombstones(listTombstones().filter((item) => item && item.id !== id))
+}
+
+/** 新建/编辑并同步到服务端；服务端不可用时降级为仅本地。返回 { record, synced }。 */
+export async function upsertAndSync(input) {
+  const record = upsertRecord(input)
+  try {
+    await serverApi.putRecords([record])
+    return { record, synced: true }
+  } catch (err) {
+    return { record, synced: false }
+  }
+}
+
+/** 删除并同步到服务端；离线时保留墓碑，待下次同步时在服务端生效。返回 { synced }。 */
+export async function removeAndSync(id) {
+  removeRecord(id)
+  addTombstone(id)
+  try {
+    await serverApi.deleteRecord(id)
+    clearTombstone(id)
+    return { synced: true }
+  } catch (err) {
+    return { synced: false }
+  }
+}
+
+/**
+ * 启动/手动同步：拉取服务端记录，与本地缓存按「updatedAt 较新者胜」合并，
+ * 应用离线删除墓碑，然后把权威集合回写服务端与本地。
+ * 服务端不可用时抛出 Error（调用方降级为离线）。
+ */
+export async function syncWithServer() {
+  const { records: serverRecords } = await serverApi.fetchRecords()
+  const localRecords = listRecords()
+  const tombstones = listTombstones()
+
+  const byId = new Map()
+  for (const record of serverRecords) byId.set(record.id, record)
+  for (const record of localRecords) {
+    const existing = byId.get(record.id)
+    if (!existing || (record.updatedAt || 0) >= (existing.updatedAt || 0)) {
+      byId.set(record.id, record)
+    }
+  }
+  for (const tomb of tombstones) {
+    const record = byId.get(tomb.id)
+    if (record && (record.updatedAt || 0) <= (tomb.deletedAt || 0)) {
+      byId.delete(tomb.id)
+    }
+  }
+
+  const merged = sortRecords([...byId.values()])
+  await serverApi.replaceRecords(merged)
+  writeJson(RECORDS_KEY, merged)
+  writeTombstones([])
+  return { total: merged.length }
 }
