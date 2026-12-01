@@ -23,12 +23,17 @@
         />
       </el-form-item>
 
-      <el-form-item label="心情">
-        <el-radio-group v-model="form.mood">
-          <el-radio value="happy">😊 开心</el-radio>
-          <el-radio value="neutral">😐 平常</el-radio>
-          <el-radio value="sad">😔 低落</el-radio>
-        </el-radio-group>
+      <el-form-item label="心情（可选）">
+        <div class="mood-row">
+          <el-radio-group v-model="form.mood">
+            <el-radio value="happy">😊 开心</el-radio>
+            <el-radio value="neutral">😐 平常</el-radio>
+            <el-radio value="sad">😔 低落</el-radio>
+          </el-radio-group>
+          <el-button v-if="form.mood" link type="info" size="small" @click="form.mood = ''">
+            清除
+          </el-button>
+        </div>
       </el-form-item>
 
       <el-form-item label="标签">
@@ -152,6 +157,13 @@ async function save() {
 
 .full {
   width: 100%;
+}
+
+.mood-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .tag-editor {

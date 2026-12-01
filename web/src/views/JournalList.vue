@@ -255,6 +255,20 @@ function onImportFile(event) {
   display: flex;
   gap: 4px;
   flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.record-card:hover .record-ops,
+.record-card:focus-within .record-ops {
+  opacity: 1;
+}
+
+/* 触屏设备没有 hover，直接显示操作 */
+@media (hover: none) {
+  .record-ops {
+    opacity: 1;
+  }
 }
 
 .record-title {
