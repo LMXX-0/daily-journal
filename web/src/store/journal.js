@@ -30,7 +30,19 @@ function readJson(key, fallback) {
 }
 
 function writeJson(key, value) {
-  localStorage.setItem(key, JSON.stringify(value))
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    return true
+  } catch (err) {
+    if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+      const quotaError = new Error(
+        '本地存储空间不足，保存失败。请先「导出 JSON」备份后清理浏览器数据。'
+      )
+      quotaError.name = 'QuotaExceededError'
+      throw quotaError
+    }
+    throw err
+  }
 }
 
 function isRecordLike(record) {
@@ -124,6 +136,27 @@ export function exportJson() {
   )
 }
 
+/** 解析导入文本并校验，返回 { count, invalid }，不做写入。 */
+export function previewImport(text) {
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch (err) {
+    throw new Error('文件不是合法的 JSON')
+  }
+
+  const raw = Array.isArray(parsed) ? parsed : parsed && parsed.records
+  if (!Array.isArray(raw)) {
+    throw new Error('JSON 格式不正确：缺少 records 数组')
+  }
+
+  const valid = raw.filter(isRecordLike)
+  if (valid.length === 0) {
+    throw new Error('没有可导入的有效记录（每条记录需包含 date 字段）')
+  }
+  return { count: valid.length, invalid: raw.length - valid.length }
+}
+
 /**
  * 从 JSON 文本导入记录（仅本地缓存）。
  * mode = 'merge'（默认）合并，同 id 保留较新；mode = 'replace' 覆盖全部。
@@ -193,27 +226,47 @@ function clearTombstone(id) {
   writeTombstones(listTombstones().filter((item) => item && item.id !== id))
 }
 
-/** 新建/编辑并同步到服务端；服务端不可用时降级为仅本地。返回 { record, synced }。 */
+/** 新建/编辑并同步到服务端；本地写入失败时返回 saved=false。 */
 export async function upsertAndSync(input) {
-  const record = upsertRecord(input)
+  let record
+  try {
+    record = upsertRecord(input)
+  } catch (err) {
+    return { record: null, saved: false, synced: false, error: err }
+  }
+
   try {
     await serverApi.putRecords([record])
-    return { record, synced: true }
+    return { record, saved: true, synced: true }
   } catch (err) {
-    return { record, synced: false }
+    return { record, saved: true, synced: false }
   }
 }
 
-/** 删除并同步到服务端；离线时保留墓碑，待下次同步时在服务端生效。返回 { synced }。 */
+/** 删除并同步到服务端；离线时保留墓碑，待下次同步时在服务端生效。 */
 export async function removeAndSync(id) {
-  removeRecord(id)
-  addTombstone(id)
+  try {
+    removeRecord(id)
+  } catch (err) {
+    return { saved: false, synced: false, error: err }
+  }
+
+  try {
+    addTombstone(id)
+  } catch (err) {
+    // 墓碑写失败不影响删除本身
+  }
+
   try {
     await serverApi.deleteRecord(id)
-    clearTombstone(id)
-    return { synced: true }
+    try {
+      clearTombstone(id)
+    } catch (err) {
+      // 清理墓碑失败无碍，下次同步会再次应用删除
+    }
+    return { saved: true, synced: true }
   } catch (err) {
-    return { synced: false }
+    return { saved: true, synced: false }
   }
 }
 

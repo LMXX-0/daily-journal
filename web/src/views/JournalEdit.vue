@@ -147,9 +147,13 @@ async function save() {
     ElMessage.warning('标题和正文不能都为空')
     return
   }
-  const { synced } = await upsertAndSync(form)
+  const result = await upsertAndSync(form)
+  if (!result.saved) {
+    ElMessage.error(result.error?.message || '保存失败')
+    return
+  }
   ElMessage.success(
-    synced ? '已保存并同步到服务器' : '已保存到本地（服务器不可用，稍后自动同步）'
+    result.synced ? '已保存并同步到服务器' : '已保存到本地（服务器不可用，稍后自动同步）'
   )
   router.push('/')
 }
