@@ -4,6 +4,11 @@
 
 ## 2026-12-01
 
+### 移除心情模块
+- 编辑页移除心情选择，列表页移除心情图标；
+- 数据模型去掉 `mood` 字段，删除 `web/src/utils/mood.js`；
+- 历史记录中的旧 `mood` 字段不影响使用（展示忽略，重新保存时会自动去掉）。
+
 ### 工程化：ESLint + Prettier + 提交钩子
 - 根目录引入 ESLint（flat config，eslint-plugin-vue + prettier 兼容）与 Prettier；
 - 新增 `npm run lint` / `npm run lint:fix` / `npm run format`；

@@ -28,9 +28,6 @@
         <div class="record-head">
           <div class="record-meta">
             <span class="record-date">{{ record.date }}</span>
-            <span v-if="record.mood" class="record-mood" :title="moodText(record.mood)">{{
-              moodEmoji(record.mood)
-            }}</span>
             <el-tag
               v-for="tag in record.tags"
               :key="tag"
@@ -85,7 +82,6 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { exportJson, importJson, listRecords, previewImport, removeAndSync } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
-import { moodEmoji, moodText } from '../utils/mood'
 
 const router = useRouter()
 const keyword = ref('')
@@ -289,11 +285,6 @@ async function doImport(mode) {
 
 .record-date {
   font-weight: 600;
-}
-
-.record-mood {
-  font-size: 16px;
-  line-height: 1;
 }
 
 .record-tag {

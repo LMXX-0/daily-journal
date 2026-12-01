@@ -23,23 +23,6 @@
         />
       </el-form-item>
 
-      <el-form-item label="心情（可选）">
-        <div class="mood-icons">
-          <button
-            v-for="option in MOOD_OPTIONS"
-            :key="option.value"
-            type="button"
-            class="mood-icon"
-            :class="{ 'is-active': form.mood === option.value }"
-            :title="option.text"
-            :aria-label="option.text"
-            @click="toggleMood(option.value)"
-          >
-            {{ option.emoji }}
-          </button>
-        </div>
-      </el-form-item>
-
       <el-form-item label="标签">
         <div class="tag-editor">
           <el-input
@@ -83,7 +66,6 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, upsertAndSync } from '../store/journal'
-import { MOOD_OPTIONS } from '../utils/mood'
 
 const route = useRoute()
 const router = useRouter()
@@ -103,7 +85,6 @@ const form = reactive({
   date: todayString(),
   title: '',
   content: '',
-  mood: '',
   tags: [],
 })
 
@@ -113,7 +94,6 @@ if (recordId.value) {
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
-    form.mood = existing.mood
     form.tags = [...existing.tags]
   } else {
     ElMessage.warning('未找到该记录，将作为新记录创建')
@@ -131,11 +111,6 @@ function addTag() {
 
 function removeTag(index) {
   form.tags.splice(index, 1)
-}
-
-// 点选式：再次点击已选中的心情即取消
-function toggleMood(value) {
-  form.mood = form.mood === value ? '' : value
 }
 
 async function save() {
@@ -171,40 +146,6 @@ async function save() {
 
 .full {
   width: 100%;
-}
-
-.mood-icons {
-  display: flex;
-  gap: 10px;
-}
-
-.mood-icon {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid var(--page-border);
-  border-radius: 10px;
-  background: #fff;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.mood-icon:hover {
-  border-color: #c0c4cc;
-  transform: translateY(-1px);
-}
-
-.mood-icon.is-active {
-  border-color: #409eff;
-  background: #ecf5ff;
 }
 
 .tag-editor {

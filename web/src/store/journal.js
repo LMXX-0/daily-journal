@@ -60,7 +60,6 @@ function normalizeRecord(input, now) {
     date: String(input.date).slice(0, 10),
     title: String(input.title ?? '').trim(),
     content: String(input.content ?? ''),
-    mood: String(input.mood ?? ''),
     tags: Array.isArray(input.tags)
       ? input.tags
           .map((tag) => String(tag).trim())
