@@ -1,11 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import JournalList from './views/JournalList.vue'
-import JournalEdit from './views/JournalEdit.vue'
 
+// 路由级别懒加载：编辑页及其较重的表单组件在进入时才加载
 export default createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'list', component: JournalList },
-    { path: '/edit/:id?', name: 'edit', component: JournalEdit }
+    { path: '/', name: 'list', component: () => import('./views/JournalList.vue') },
+    { path: '/edit/:id?', name: 'edit', component: () => import('./views/JournalEdit.vue') }
   ]
 })

@@ -1,30 +1,33 @@
 <template>
-  <div class="app-shell">
-    <header class="app-header">
-      <div class="app-header__inner">
-        <div class="brand" @click="$router.push('/')">
-          <span class="brand__logo">📔</span>
-          <span class="brand__name">每日记录</span>
-          <span class="brand__sub">Daily Journal</span>
+  <el-config-provider :locale="zhCn">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="app-header__inner">
+          <div class="brand" @click="$router.push('/')">
+            <span class="brand__logo">📔</span>
+            <span class="brand__name">每日记录</span>
+            <span class="brand__sub">Daily Journal</span>
+          </div>
+          <span
+            class="sync-status"
+            :class="syncState.status"
+            :title="syncTip"
+            @click="resync"
+          >
+            {{ syncText }}
+          </span>
         </div>
-        <span
-          class="sync-status"
-          :class="syncState.status"
-          :title="syncTip"
-          @click="resync"
-        >
-          {{ syncText }}
-        </span>
-      </div>
-    </header>
-    <main class="app-main">
-      <router-view />
-    </main>
-  </div>
+      </header>
+      <main class="app-main">
+        <router-view />
+      </main>
+    </div>
+  </el-config-provider>
 </template>
 
 <script setup>
 import { computed, onMounted } from 'vue'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
 
 const syncText = computed(() => {

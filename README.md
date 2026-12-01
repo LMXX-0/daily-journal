@@ -73,6 +73,16 @@ npm start            # Express 托管 web/dist，打开 http://localhost:3000
 
 自检：`curl http://localhost:3000/api/health` 应返回 `{"status":"up","storage":"server-file","records":0,...}`。
 
+## 单元测试
+
+```powershell
+cd web
+npm test             # Vitest + happy-dom，运行 src/store/journal.test.js
+npm run test:watch   # 监听模式
+```
+
+覆盖：本地读写、按日期排序、损坏数据回退、导入/导出往返、导入合并/覆盖与非法输入。
+
 ## 数据与备份
 
 - 记录**双层存储**：浏览器 localStorage（缓存，离线可用）+ 服务端 `server/data/journal.json`（权威，清缓存 / 换浏览器都能恢复）。
@@ -93,4 +103,6 @@ git push -u origin main
 - 组件不直接访问 `localStorage`，所有读写走 `web/src/store/journal.js`；同步走 `syncWithServer()`。
 - 记录结构：`{ id, date: 'YYYY-MM-DD', title, content, mood, tags, createdAt, updatedAt }`。
 - 同步模型：`GET /api/records` 拉取、`PUT /api/records` 合并写穿、`DELETE /api/records/:id` 删除、`POST /api/records/replace` 全量替换。
+- 前端 Element Plus **按需引入**（`unplugin-vue-components`），新增 `<el-*>` 组件无需手动注册；程序式 `ElMessage` / `ElMessageBox` 的样式在 `main.js` 显式引入。
+- 路由**懒加载**：编辑页组件进入时才加载，首屏只加载列表页所需组件。
 - 后端保持轻量：文件存储，不引入数据库。
