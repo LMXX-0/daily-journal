@@ -20,7 +20,7 @@
 
     <div v-else class="records">
       <el-card
-        v-for="record in filteredRecords"
+        v-for="record in displayedRecords"
         :key="record.id"
         class="record-card"
         shadow="hover"
@@ -47,6 +47,15 @@
         <p class="record-preview">{{ preview(record.content) }}</p>
       </el-card>
     </div>
+
+    <el-pagination
+      v-if="paginated"
+      v-model:current-page="currentPage"
+      class="pager"
+      :page-size="PAGE_SIZE"
+      :total="filteredRecords.length"
+      layout="prev, pager, next, total"
+    />
 
     <el-dialog v-model="importDialog.visible" title="导入记录" width="400px" align-center>
       <p class="import-text">
@@ -76,19 +85,35 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { exportJson, importJson, listRecords, previewImport, removeAndSync } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
 
+const PAGE_SIZE = 20
+const PAGINATE_THRESHOLD = 200
+
 const router = useRouter()
 const keyword = ref('')
+const searchTerm = ref('')
+const currentPage = ref(1)
 const records = ref([])
 const fileInput = ref(null)
 const syncing = ref(false)
 const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
+
+// 搜索防抖：输入 300ms 后才真正过滤
+let searchTimer = null
+watch(keyword, (val) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    searchTerm.value = val
+    currentPage.value = 1
+  }, 300)
+})
+onUnmounted(() => clearTimeout(searchTimer))
 
 onMounted(load)
 
@@ -100,10 +125,11 @@ watch(
 
 function load() {
   records.value = listRecords()
+  currentPage.value = 1
 }
 
 const filteredRecords = computed(() => {
-  const k = keyword.value.trim().toLowerCase()
+  const k = searchTerm.value.trim().toLowerCase()
   if (!k) return records.value
   return records.value.filter(
     (record) =>
@@ -116,8 +142,16 @@ const filteredRecords = computed(() => {
   )
 })
 
+const paginated = computed(() => filteredRecords.value.length > PAGINATE_THRESHOLD)
+
+const displayedRecords = computed(() => {
+  if (!paginated.value) return filteredRecords.value
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return filteredRecords.value.slice(start, start + PAGE_SIZE)
+})
+
 const emptyText = computed(() =>
-  keyword.value.trim() ? '没有匹配的记录' : '还没有记录，从写下今天开始吧'
+  searchTerm.value.trim() ? '没有匹配的记录' : '还没有记录，从写下今天开始吧'
 )
 
 function preview(text) {
@@ -326,6 +360,12 @@ async function doImport(mode) {
 
 .hidden-input {
   display: none;
+}
+
+.pager {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
 }
 
 .import-text {
