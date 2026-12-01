@@ -23,7 +23,7 @@
         <div class="record-head">
           <div class="record-meta">
             <span class="record-date">{{ record.date }}</span>
-            <span v-if="record.mood" class="record-mood">{{ moodText(record.mood) }}</span>
+            <span v-if="record.mood" class="record-mood" :title="moodText(record.mood)">{{ moodEmoji(record.mood) }}</span>
             <el-tag
               v-for="tag in record.tags"
               :key="tag"
@@ -61,12 +61,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { exportJson, importJson, listRecords, removeAndSync } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
-
-const MOODS = {
-  happy: '😊 开心',
-  neutral: '😐 平常',
-  sad: '😔 低落'
-}
+import { moodEmoji, moodText } from '../utils/mood'
 
 const router = useRouter()
 const keyword = ref('')
@@ -96,10 +91,6 @@ const filteredRecords = computed(() => {
 const emptyText = computed(() =>
   keyword.value.trim() ? '没有匹配的记录' : '还没有记录，从写下今天开始吧'
 )
-
-function moodText(mood) {
-  return MOODS[mood] || mood
-}
 
 function preview(text) {
   const t = String(text || '').replace(/\s+/g, ' ').trim()
@@ -243,8 +234,8 @@ function onImportFile(event) {
 }
 
 .record-mood {
-  font-size: 13px;
-  color: #8a93a0;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .record-tag {

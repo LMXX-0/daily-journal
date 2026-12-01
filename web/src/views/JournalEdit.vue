@@ -24,15 +24,19 @@
       </el-form-item>
 
       <el-form-item label="心情（可选）">
-        <div class="mood-row">
-          <el-radio-group v-model="form.mood">
-            <el-radio value="happy">😊 开心</el-radio>
-            <el-radio value="neutral">😐 平常</el-radio>
-            <el-radio value="sad">😔 低落</el-radio>
-          </el-radio-group>
-          <el-button v-if="form.mood" link type="info" size="small" @click="form.mood = ''">
-            清除
-          </el-button>
+        <div class="mood-icons">
+          <button
+            v-for="option in MOOD_OPTIONS"
+            :key="option.value"
+            type="button"
+            class="mood-icon"
+            :class="{ 'is-active': form.mood === option.value }"
+            :title="option.text"
+            :aria-label="option.text"
+            @click="toggleMood(option.value)"
+          >
+            {{ option.emoji }}
+          </button>
         </div>
       </el-form-item>
 
@@ -79,6 +83,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, upsertAndSync } from '../store/journal'
+import { MOOD_OPTIONS } from '../utils/mood'
 
 const route = useRoute()
 const router = useRouter()
@@ -128,6 +133,11 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
+// 点选式：再次点击已选中的心情即取消
+function toggleMood(value) {
+  form.mood = form.mood === value ? '' : value
+}
+
 async function save() {
   if (!form.date) {
     ElMessage.warning('请先选择日期')
@@ -159,11 +169,35 @@ async function save() {
   width: 100%;
 }
 
-.mood-row {
+.mood-icons {
+  display: flex;
+  gap: 10px;
+}
+
+.mood-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--page-border);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  justify-content: center;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.mood-icon:hover {
+  border-color: #c0c4cc;
+  transform: translateY(-1px);
+}
+
+.mood-icon.is-active {
+  border-color: #409eff;
+  background: #ecf5ff;
 }
 
 .tag-editor {
