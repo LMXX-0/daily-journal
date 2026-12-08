@@ -378,17 +378,17 @@ watch(() => syncState.version, load)
   color: var(--el-color-primary);
 }
 
-/* 今天：比浅蓝深一档的蓝 */
+/* 今天：跟随主题主色 */
 .picker-cell.is-today {
-  background: #4c8ef0;
-  border-color: #4c8ef0;
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
   color: #fff;
   font-weight: 600;
 }
 
 html.dark .picker-cell.is-today {
-  background: #5b9bf5;
-  border-color: #5b9bf5;
+  background: color-mix(in srgb, var(--theme-accent) 85%, #fff);
+  border-color: color-mix(in srgb, var(--theme-accent) 85%, #fff);
 }
 
 /* 当前查看：稍大的圆环 */

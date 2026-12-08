@@ -292,19 +292,19 @@ const maxWeekday = computed(() => Math.max(1, ...weekdayStats.value.map((item) =
 }
 
 .heatmap__cell.is-level-1 {
-  background: rgba(64, 158, 255, 0.25);
+  background: color-mix(in srgb, var(--theme-accent) 25%, transparent);
 }
 
 .heatmap__cell.is-level-2 {
-  background: rgba(64, 158, 255, 0.45);
+  background: color-mix(in srgb, var(--theme-accent) 45%, transparent);
 }
 
 .heatmap__cell.is-level-3 {
-  background: rgba(64, 158, 255, 0.7);
+  background: color-mix(in srgb, var(--theme-accent) 70%, transparent);
 }
 
 .heatmap__cell.is-level-4 {
-  background: #409eff;
+  background: var(--theme-accent);
 }
 
 .heatmap-legend {
@@ -355,7 +355,7 @@ const maxWeekday = computed(() => Math.max(1, ...weekdayStats.value.map((item) =
 .bar-item__fill {
   height: 100%;
   border-radius: 999px;
-  background: #409eff;
+  background: var(--theme-accent);
 }
 
 .bar-item__count {

@@ -479,12 +479,12 @@ function onDayClick(cell) {
 }
 
 .day-cell.is-today {
-  outline: 2px solid #409eff;
+  outline: 2px solid var(--theme-accent);
   outline-offset: -2px;
 }
 
 .day-cell.has-record {
-  border-color: #409eff;
+  border-color: var(--theme-accent);
   background: var(--page-accent-soft);
 }
 
@@ -498,7 +498,7 @@ function onDayClick(cell) {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #409eff;
+  background: var(--theme-accent);
 }
 
 .day-cell.is-week .day-dot {

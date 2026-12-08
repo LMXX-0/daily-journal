@@ -474,7 +474,7 @@ watch(currentPage, () => {
 }
 
 .record-card.is-selected {
-  border-color: #409eff;
+  border-color: var(--theme-accent);
 }
 
 .record-card {

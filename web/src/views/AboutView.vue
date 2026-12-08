@@ -147,7 +147,7 @@ const features = [
 }
 
 .link-item {
-  color: #409eff;
+  color: var(--theme-accent);
   text-decoration: none;
   font-size: 14px;
 }

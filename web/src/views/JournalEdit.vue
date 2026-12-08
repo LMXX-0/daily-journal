@@ -593,7 +593,7 @@ async function save() {
 }
 
 .markdown-preview :deep(a) {
-  color: #409eff;
+  color: var(--theme-accent);
 }
 
 .markdown-preview :deep(img) {
