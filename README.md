@@ -147,8 +147,25 @@ npm run test:watch   # 监听模式
 - 记录**双层存储**：浏览器 localStorage（缓存，离线可用）+ 服务端 MySQL（权威，清缓存 / 换浏览器都能恢复）。
 - 启动时自动同步：本地与服务端按「更新时间较新者」合并，离线期间的删除也会在恢复后生效。
 - 右上角状态提示当前同步状态：`已同步 · N 条` / `离线 · 本地缓存`（点击可重新同步）。
+- **文本云备份**：数据变更后 5 分钟内合并一次、启动 60 秒后一次、之后每 24 小时一次，把全量记录与周报月报导出 JSON 传到对象存储的 `backups/`（`journal-<时间>.json` + `journal-latest.json`）；「设置 → 云备份」可手动「立即备份」并查看最近状态。这只是云端副本，MySQL 仍是权威数据源。
 - 仍建议定期在「设置 → 基础 → 导出 JSON」做离线备份；换机器时也可用「导入 JSON」恢复。
 - 仓库只含代码与文档；`server/data/` 已加入 `.gitignore`，个人记录数据不会提交到 git。
+
+### 存储位置
+
+```mermaid
+flowchart LR
+  UI["浏览器页面"] --> LS["localStorage 缓存"]
+  UI -->|HTTP| API["Express :3000"]
+  API -->|SQL| DB[("MySQL 本机<br/>journal_record / journal_report")]
+  API -->|PutObject| S3[("对象存储 backups/<br/>journal-最新.json")]
+  API -->|上传图片| IMG[("对象存储 journal/<br/>日期/UUID.png")]
+  DB -.->|5 分钟去抖 / 每日| S3
+  classDef cloud fill:#e8f3ff,stroke:#409eff,color:#1c3d5a
+  classDef local fill:#fff7e6,stroke:#e6a23c,color:#7a4b00
+  class S3,IMG cloud
+  class DB local
+```
 
 ## 演示数据（demo/）
 

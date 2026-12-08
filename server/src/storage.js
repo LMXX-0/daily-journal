@@ -13,17 +13,20 @@ export function s3Ready(cfg) {
  * 返回对象 key 与可访问 URL。
  */
 export async function uploadToS3(buffer, originalName, contentType, cfg) {
-  if (!s3Ready(cfg)) throw new Error('S3 尚未配置')
   if (!buffer || buffer.length > MAX_SIZE) throw new Error('文件超过 10MB')
+  const ext = path.extname(originalName || '').toLowerCase() || '.bin'
+  const key = `journal/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}${ext}`
+  return putObject(buffer, key, contentType, cfg)
+}
 
+/** 按指定 key 上传（文本备份等固定路径场景）。 */
+export async function putObject(buffer, key, contentType, cfg) {
+  if (!s3Ready(cfg)) throw new Error('S3 尚未配置')
   const client = new S3Client({
     region: cfg.region || 'cn-east-1',
     endpoint: cfg.endpoint,
     credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
   })
-
-  const ext = path.extname(originalName || '').toLowerCase() || '.bin'
-  const key = `journal/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}${ext}`
 
   await client.send(
     new PutObjectCommand({

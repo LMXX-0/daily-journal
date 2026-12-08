@@ -112,3 +112,26 @@ export function maskS3Config(cfg) {
     configured: Boolean(cfg.endpoint && cfg.bucket && cfg.accessKeyId && cfg.secretAccessKey),
   }
 }
+
+// ---------- 文本云备份状态 ----------
+
+export async function getTextBackupState() {
+  const stored = parse(await getSetting('text_backup'))
+  return {
+    at: Number(stored.at) || 0,
+    key: stored.key || '',
+    url: stored.url || '',
+    latestUrl: stored.latestUrl || '',
+    records: Number(stored.records) || 0,
+    reports: Number(stored.reports) || 0,
+    bytes: Number(stored.bytes) || 0,
+    reason: stored.reason || '',
+    error: stored.error || '',
+  }
+}
+
+export async function saveTextBackupState(state = {}) {
+  const next = { ...state }
+  await setSetting('text_backup', JSON.stringify(next))
+  return next
+}

@@ -258,6 +258,46 @@
       </div>
     </el-card>
 
+    <el-card class="settings-card">
+      <template #header>云备份</template>
+      <div class="settings-form">
+        <p class="settings-tip">
+          把全部记录与周报月报打包成 JSON，传到图片存储的
+          <code>backups/</code>
+          目录：保存后 5 分钟内合并备份一次，另每天一次；只是云端副本，不影响本地数据。
+        </p>
+        <div class="backup-meta">
+          <span v-if="!backup.configured">未配置图片存储，无法备份</span>
+          <span v-else-if="!backup.at">还没有备份过</span>
+          <template v-else>
+            <span>最近备份 {{ backupTime }}</span>
+            <span>· {{ backup.records }} 条记录 / {{ backup.reports }} 份报告</span>
+            <span v-if="backup.error" class="backup-error">· 上次失败：{{ backup.error }}</span>
+          </template>
+        </div>
+        <div class="settings-actions">
+          <el-button
+            size="small"
+            type="primary"
+            :loading="backupLoading"
+            :disabled="!backup.configured"
+            @click="runBackupHandler"
+          >
+            立即备份
+          </el-button>
+          <a
+            v-if="backup.latestUrl"
+            class="backup-link"
+            :href="backup.latestUrl"
+            target="_blank"
+            rel="noreferrer"
+          >
+            查看最新备份
+          </a>
+        </div>
+      </div>
+    </el-card>
+
     <el-dialog v-model="importDialog.visible" title="导入记录" width="420px" align-center>
       <p class="import-text">
         将导入 <strong>{{ importDialog.count }}</strong> 条有效记录<template
@@ -286,7 +326,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { runSync } from '../store/sync'
 import {
@@ -302,6 +342,8 @@ import { applyImport, exportRecordsFile, previewImportText, readImportText } fro
 import {
   fetchAiConfig,
   fetchStorageConfig,
+  fetchTextBackup,
+  runTextBackupNow,
   saveAiConfig as saveAiConfigApi,
   saveStorageConfig as saveStorageConfigApi,
   testAiConfig,
@@ -323,6 +365,44 @@ const promptItems = [
 const promptDefaults = reactive({ comment: '', polish: '', tags: '', report: '' })
 const promptDraft = reactive({ comment: '', polish: '', tags: '', report: '' })
 const promptSaving = ref(false)
+
+const backup = ref({
+  configured: false,
+  at: 0,
+  records: 0,
+  reports: 0,
+  latestUrl: '',
+  error: '',
+})
+const backupLoading = ref(false)
+const backupTime = computed(() =>
+  backup.value.at ? new Date(backup.value.at).toLocaleString('zh-CN', { hour12: false }) : ''
+)
+
+async function loadBackup() {
+  try {
+    backup.value = await fetchTextBackup()
+  } catch (err) {
+    // 忽略：未配置或服务不可用时保持默认文案
+  }
+}
+
+async function runBackupHandler() {
+  backupLoading.value = true
+  try {
+    const result = await runTextBackupNow()
+    if (result.ok) {
+      backup.value = { ...backup.value, ...result, configured: true }
+      ElMessage.success(`已备份 ${result.records} 条记录到云端`)
+    } else {
+      ElMessage.error(result.message || '备份失败')
+    }
+  } catch (err) {
+    ElMessage.error(`备份失败：${err.message}`)
+  } finally {
+    backupLoading.value = false
+  }
+}
 
 async function loadPrompts() {
   try {
@@ -397,6 +477,7 @@ const importInput = ref(null)
 onMounted(() => {
   loadSettings()
   loadPrompts()
+  loadBackup()
 })
 
 function handleExport() {
@@ -649,6 +730,29 @@ async function testStorageConnection() {
 .settings-status {
   font-size: 12px;
   color: var(--page-text-secondary);
+}
+
+.backup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--page-text-secondary);
+}
+
+.backup-error {
+  color: var(--el-color-danger);
+}
+
+.backup-link {
+  font-size: 13px;
+  color: var(--el-color-primary);
+  text-decoration: none;
+  align-self: center;
+}
+
+.backup-link:hover {
+  text-decoration: underline;
 }
 
 .settings-tip {

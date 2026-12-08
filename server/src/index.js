@@ -28,6 +28,12 @@ import {
 } from './config.js'
 import { s3Ready, testS3, uploadToS3 } from './storage.js'
 import {
+  getTextBackupMeta,
+  markTextBackupDirty,
+  runTextBackup,
+  startTextBackupSchedule,
+} from './textbackup.js'
+import {
   DEFAULT_PROMPTS,
   comment,
   generateReport,
@@ -141,6 +147,7 @@ app.put(
   asyncHandler(async (req, res) => {
     const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
     const records = await mergeRecords(incoming)
+    markTextBackupDirty()
     res.json({ records, total: records.length })
   })
 )
@@ -151,6 +158,7 @@ app.post(
   asyncHandler(async (req, res) => {
     const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
     await replaceAll(incoming)
+    markTextBackupDirty()
     const records = await listRecords()
     res.json({ records, total: records.length })
   })
@@ -161,6 +169,7 @@ app.delete(
   '/api/records/:id',
   asyncHandler(async (req, res) => {
     const total = await removeOne(req.params.id)
+    markTextBackupDirty()
     res.json({ ok: true, total })
   })
 )
@@ -262,7 +271,24 @@ app.put(
     const content =
       typeof req.body?.content === 'string' ? req.body.content.slice(0, MAX_CONTENT) : ''
     const saved = await saveReport(params.type, params.key, content)
+    markTextBackupDirty()
     res.json({ type: params.type, key: params.key, ...saved })
+  })
+)
+
+// ---- 文本云备份（全量 JSON → S3 backups/）----
+app.get(
+  '/api/backup/text',
+  asyncHandler(async (req, res) => {
+    res.json(await getTextBackupMeta())
+  })
+)
+
+app.post(
+  '/api/backup/text',
+  asyncHandler(async (req, res) => {
+    const result = await runTextBackup('manual')
+    res.status(result.ok ? 200 : 400).json(result)
   })
 )
 
@@ -437,6 +463,7 @@ try {
 }
 
 startBackupSchedule()
+startTextBackupSchedule()
 
 app.listen(PORT, () => {
   console.log(`[daily-journal] listening on http://localhost:${PORT}`)

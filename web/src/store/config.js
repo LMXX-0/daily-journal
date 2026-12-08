@@ -60,3 +60,13 @@ export async function uploadImage(file) {
   if (!res.ok) throw new Error(data.message || `上传失败（HTTP ${res.status}）`)
   return data
 }
+
+/** 文本云备份：最近一次备份状态 */
+export function fetchTextBackup() {
+  return request('/api/backup/text')
+}
+
+/** 文本云备份：立即备份到 S3 */
+export function runTextBackupNow() {
+  return request('/api/backup/text', { method: 'POST' }, 30000)
+}
