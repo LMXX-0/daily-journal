@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS journal_record (
   date CHAR(10) NOT NULL,
   title VARCHAR(200) NOT NULL DEFAULT '',
   content MEDIUMTEXT NOT NULL,
-  summary MEDIUMTEXT NULL DEFAULT NULL,
+  comment MEDIUMTEXT NULL DEFAULT NULL,
   tags VARCHAR(500) NOT NULL DEFAULT '[]',
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL,
@@ -83,7 +83,17 @@ export async function initDb() {
   await pool.query(RECORD_TABLE_SQL)
   await pool.query(SETTING_TABLE_SQL)
   await pool.query(REPORT_TABLE_SQL)
-  await ensureColumn('journal_record', 'summary', 'MEDIUMTEXT NULL DEFAULT NULL')
+  // 老库迁移：summary 更名为 comment（幂等）
+  const [columns] = await pool.query(
+    "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'journal_record'"
+  )
+  const names = new Set(columns.map((row) => row.COLUMN_NAME))
+  if (names.has('summary') && !names.has('comment')) {
+    await pool.query(
+      'ALTER TABLE journal_record CHANGE COLUMN summary comment MEDIUMTEXT NULL DEFAULT NULL'
+    )
+  }
+  await ensureColumn('journal_record', 'comment', 'MEDIUMTEXT NULL DEFAULT NULL')
   return pool
 }
 

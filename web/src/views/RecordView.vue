@@ -22,16 +22,16 @@
         <!-- eslint-enable vue/no-v-html -->
         <p v-else class="view-content">{{ record.content }}</p>
 
-        <div v-if="record.summary" class="view-summary">
-          <div class="view-summary__label">AI 小结</div>
+        <div v-if="record.comment" class="view-comment">
+          <div class="view-comment__label">AI 评论</div>
           <!-- eslint-disable vue/no-v-html -->
           <div
             v-if="appSettings.markdown"
-            class="view-summary__body view-summary__body--md"
-            v-html="renderedSummary"
+            class="view-comment__body view-comment__body--md"
+            v-html="renderedComment"
           />
           <!-- eslint-enable vue/no-v-html -->
-          <p v-else class="view-summary__body">{{ record.summary }}</p>
+          <p v-else class="view-comment__body">{{ record.comment }}</p>
         </div>
 
         <div class="view-nav">
@@ -66,8 +66,8 @@ const record = ref(null)
 const records = ref([])
 
 const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
-const renderedSummary = computed(() =>
-  record.value && record.value.summary ? renderMarkdown(record.value.summary) : ''
+const renderedComment = computed(() =>
+  record.value && record.value.comment ? renderMarkdown(record.value.comment) : ''
 )
 
 const dateLabel = computed(() => {
@@ -232,14 +232,14 @@ watch(() => syncState.version, load)
   margin: 12px 0;
 }
 
-.view-summary {
+.view-comment {
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--page-hover);
 }
 
-.view-summary__label {
+.view-comment__label {
   margin-bottom: 4px;
   font-size: 12px;
   font-weight: 600;
@@ -247,23 +247,23 @@ watch(() => syncState.version, load)
   color: var(--page-text-secondary);
 }
 
-.view-summary__body {
+.view-comment__body {
   margin: 0;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.view-summary__body--md {
+.view-comment__body--md {
   white-space: normal;
   line-height: 1.65;
 }
 
-.view-summary__body--md :deep(p) {
+.view-comment__body--md :deep(p) {
   margin: 0 0 6px;
 }
 
-.view-summary__body--md :deep(p:last-child) {
+.view-comment__body--md :deep(p:last-child) {
   margin-bottom: 0;
 }
 

@@ -124,6 +124,41 @@
     </el-card>
 
     <el-card class="settings-card">
+      <template #header>AI 提示词</template>
+      <div class="settings-form">
+        <p class="settings-tip">
+          自定义每个 AI
+          功能发给模型的指令；留空则使用默认提示词。保存后立即生效，只影响之后生成的内容。
+        </p>
+        <div v-for="item in promptItems" :key="item.key" class="settings-field">
+          <div class="settings-field__head">
+            <label class="settings-field__label">{{ item.label }}</label>
+            <el-button size="small" link type="primary" @click="restorePrompt(item.key)">
+              恢复默认
+            </el-button>
+          </div>
+          <el-input
+            v-model="promptDraft[item.key]"
+            type="textarea"
+            :rows="3"
+            :placeholder="promptDefaults[item.key]"
+          />
+        </div>
+        <div class="settings-actions">
+          <el-button
+            size="small"
+            type="primary"
+            :loading="promptSaving"
+            @click="savePromptsHandler"
+          >
+            保存
+          </el-button>
+          <span class="settings-status">未保存时，编辑页与日历仍沿用旧提示词</span>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="settings-card">
       <template #header>图片存储</template>
       <div class="settings-form">
         <p class="settings-tip">
@@ -235,10 +270,53 @@ import {
   testAiConfig,
   testStorageConfig,
 } from '../store/config'
+import { fetchAiPrompts, saveAiPrompts } from '../store/server'
 
 const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
 const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
 const templateDraft = ref(appSettings.template)
+
+const promptItems = [
+  { key: 'comment', label: 'AI 评论' },
+  { key: 'polish', label: 'AI 润色' },
+  { key: 'tags', label: 'AI 标签' },
+  { key: 'report', label: '周报 / 月报' },
+]
+const promptDefaults = reactive({ comment: '', polish: '', tags: '', report: '' })
+const promptDraft = reactive({ comment: '', polish: '', tags: '', report: '' })
+const promptSaving = ref(false)
+
+async function loadPrompts() {
+  try {
+    const data = await fetchAiPrompts()
+    for (const { key } of promptItems) {
+      promptDefaults[key] = data.defaults?.[key] || ''
+      promptDraft[key] = data.prompts?.[key] || ''
+    }
+  } catch (err) {
+    // 读取失败时保留默认提示词占位
+  }
+}
+
+function restorePrompt(key) {
+  promptDraft[key] = promptDefaults[key]
+}
+
+async function savePromptsHandler() {
+  promptSaving.value = true
+  try {
+    const data = await saveAiPrompts({ ...promptDraft })
+    for (const { key } of promptItems) {
+      promptDefaults[key] = data.defaults?.[key] || promptDefaults[key]
+      promptDraft[key] = data.prompts?.[key] || promptDraft[key]
+    }
+    ElMessage.success('提示词已保存')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  } finally {
+    promptSaving.value = false
+  }
+}
 
 function saveTemplateHandler() {
   setTemplate(templateDraft.value)
@@ -278,7 +356,10 @@ const storageTesting = ref(false)
 const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
 const importInput = ref(null)
 
-onMounted(loadSettings)
+onMounted(() => {
+  loadSettings()
+  loadPrompts()
+})
 
 function handleExport() {
   const result = exportRecordsFile()
@@ -475,6 +556,13 @@ async function testStorageConnection() {
 .settings-field__label {
   font-size: 13px;
   color: var(--page-text-secondary);
+}
+
+.settings-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .settings-actions {

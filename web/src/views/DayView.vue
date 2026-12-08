@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="day-page">
     <el-card class="day-card" shadow="never">
       <div class="day-head">
@@ -63,16 +63,16 @@
         <!-- eslint-enable vue/no-v-html -->
         <p v-else class="day-content">{{ record.content }}</p>
 
-        <div v-if="record.summary" class="day-summary">
-          <div class="day-summary__label">AI 小结</div>
+        <div v-if="record.comment" class="day-comment">
+          <div class="day-comment__label">AI 评论</div>
           <!-- eslint-disable vue/no-v-html -->
           <div
             v-if="appSettings.markdown"
-            class="day-summary__body day-summary__body--md"
-            v-html="renderedSummary"
+            class="day-comment__body day-comment__body--md"
+            v-html="renderedComment"
           />
           <!-- eslint-enable vue/no-v-html -->
-          <p v-else class="day-summary__body">{{ record.summary }}</p>
+          <p v-else class="day-comment__body">{{ record.comment }}</p>
         </div>
       </template>
 
@@ -124,8 +124,8 @@ const shortDateLabel = computed(() => {
 })
 
 const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
-const renderedSummary = computed(() =>
-  record.value && record.value.summary ? renderMarkdown(record.value.summary) : ''
+const renderedComment = computed(() =>
+  record.value && record.value.comment ? renderMarkdown(record.value.comment) : ''
 )
 
 function load() {
@@ -410,15 +410,15 @@ html.dark .picker-cell.is-today {
   line-height: 1.35;
 }
 
-/* AI 小结：独立区块，与正文区分 */
-.day-summary {
+/* AI 评论：独立区块，与正文区分 */
+.day-comment {
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--page-hover);
 }
 
-.day-summary__label {
+.day-comment__label {
   margin-bottom: 4px;
   font-size: 12px;
   font-weight: 600;
@@ -426,23 +426,23 @@ html.dark .picker-cell.is-today {
   letter-spacing: 0.04em;
 }
 
-.day-summary__body {
+.day-comment__body {
   margin: 0;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.day-summary__body--md {
+.day-comment__body--md {
   white-space: normal;
   line-height: 1.65;
 }
 
-.day-summary__body--md :deep(p) {
+.day-comment__body--md :deep(p) {
   margin: 0 0 6px;
 }
 
-.day-summary__body--md :deep(p:last-child) {
+.day-comment__body--md :deep(p:last-child) {
   margin-bottom: 0;
 }
 

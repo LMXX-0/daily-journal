@@ -49,11 +49,32 @@ export function deleteRecord(id) {
   return request(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
-/** 调用大模型生成正文摘要（服务端未配置模型时会降级为规则摘要） */
-export function summarizeContent(content) {
-  return request('/api/ai/summarize', {
+/** 调用大模型生成评论（服务端未配置模型时会降级为规则评论） */
+export function commentContent(content) {
+  return request('/api/ai/comment', {
     method: 'POST',
     body: JSON.stringify({ content }),
+  })
+}
+
+/** 调用大模型润色正文（服务端未配置模型时只做空白整理） */
+export function polishContent(content) {
+  return request('/api/ai/polish', {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
+
+/** 读取 AI 提示词（含默认值） */
+export function fetchAiPrompts() {
+  return request('/api/settings/ai-prompts')
+}
+
+/** 保存 AI 提示词；传空串表示恢复默认 */
+export function saveAiPrompts(payload) {
+  return request('/api/settings/ai-prompts', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
   })
 }
 

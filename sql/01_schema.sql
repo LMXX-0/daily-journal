@@ -18,7 +18,7 @@ CREATE TABLE `journal_record` (
   `date`       CHAR(10)     NOT NULL                COMMENT '记录日期，格式 YYYY-MM-DD',
   `title`      VARCHAR(200) NOT NULL DEFAULT ''     COMMENT '标题',
   `content`    MEDIUMTEXT   NOT NULL                COMMENT '正文（可含 Markdown）',
-  `summary`    MEDIUMTEXT   NULL DEFAULT NULL       COMMENT 'AI 小结（与正文分离，可为空）',
+  `comment`    MEDIUMTEXT   NULL DEFAULT NULL       COMMENT 'AI 评论（与正文分离，可为空）',
   `tags`       VARCHAR(500) NOT NULL DEFAULT '[]'   COMMENT '标签，JSON 数组字符串',
   `created_at` BIGINT       NOT NULL                COMMENT '创建时间（毫秒时间戳）',
   `updated_at` BIGINT       NOT NULL                COMMENT '更新时间（毫秒时间戳）',

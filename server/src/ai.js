@@ -1,12 +1,28 @@
 const DEFAULT_BASE = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
 const DEFAULT_MODEL = 'qwen-plus'
 
+/** 各 AI 功能的默认提示词；设置页可自定义，存 app_setting 的 ai_prompts。 */
+export const DEFAULT_PROMPTS = {
+  comment:
+    '你是中文写作助手。请用不超过 3 句话给下面这段日记写一段评论：先点出今天最值得肯定的一点，再给一句具体、不说教的建议。不要复述细节，直接输出评论文字。',
+  polish:
+    '你是中文写作助手。请在保留原意和事实的前提下润色下面的日记：让语句更通顺、去掉口语赘词、保持第一人称和原有段落结构；不要添加原文没有的信息，不要输出任何解释，只输出润色后的正文。',
+  tags: '你是中文标签助手。请为下面这段日记生成 2~3 个简短的中文标签（每个 2~4 字），用英文逗号分隔，只输出标签本身，不要解释。',
+  report:
+    '你是中文写作助手。请根据下面这段时间的日记，写一份简短的总结报告（200 字以内），包含：主要事件、收获、待改进。不要逐条复述。',
+}
+
 const TAG_KEYWORDS = {
   工作: ['工作', '项目', '会议', '周报', 'bug', '上线', '需求', '开发', '测试', '部署', '同事'],
   学习: ['学习', '课', '考试', '复习', '作业', '论文', '教程'],
   阅读: ['读', '书', '小说', '文章', '笔记', '图书馆'],
   运动: ['跑步', '健身', '运动', '打球', '散步', '游泳', '骑车', '锻炼'],
   生活: ['吃', '做饭', '睡', '购物', '收拾', '整理', '房间', '菜', '家务'],
+}
+
+function pickPrompt(prompt, fallback) {
+  const value = String(prompt || '').trim()
+  return value || fallback
 }
 
 async function chat(messages, cfg) {
@@ -37,11 +53,19 @@ function cleanText(content) {
     .trim()
 }
 
-/** 无大模型时的规则摘要：清理 Markdown 后取前 100 字。 */
-function fallbackSummary(content) {
+/** 无大模型时的规则评论：清理 Markdown 后取前 100 字。 */
+function fallbackComment(content) {
   const text = cleanText(content)
   if (!text) return ''
   return text.length > 100 ? `${text.slice(0, 100)}…` : text
+}
+
+/** 无大模型时的「润色」：只做空白整理，不编造内容。 */
+function fallbackPolish(content) {
+  return String(content || '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 /** 无大模型时的规则标签：按关键词命中归类。 */
@@ -66,44 +90,57 @@ function fallbackReport(records) {
   return `这段时间（${from} ~ ${to}）共记录了 ${records.length} 篇。主要写了：${titles}。继续保持记录的习惯。`
 }
 
-/** 生成正文摘要；未配置模型时降级为规则摘要。 */
-export async function summarize(content, cfg = {}) {
+/** 生成一段评论（原「AI 总结」）；未配置模型时降级为规则评论。 */
+export async function comment(content, cfg = {}, prompt = '') {
   const text = String(content || '').trim()
-  if (!text) return { summary: '', degraded: false }
-  if (!cfg.apiKey) return { summary: fallbackSummary(text), degraded: true }
+  if (!text) return { comment: '', degraded: false }
+  if (!cfg.apiKey) return { comment: fallbackComment(text), degraded: true }
   try {
-    const summary = await chat(
+    const value = await chat(
       [
-        {
-          role: 'system',
-          content:
-            '你是中文写作助手。请用不超过 3 句话总结下面这段日记的要点，不要复述细节，直接输出总结文字。',
-        },
+        { role: 'system', content: pickPrompt(prompt, DEFAULT_PROMPTS.comment) },
         { role: 'user', content: text.slice(0, 6000) },
       ],
       cfg
     )
-    if (!summary) throw new Error('空响应')
-    return { summary, degraded: false }
+    if (!value) throw new Error('空响应')
+    return { comment: value, degraded: false }
   } catch (err) {
-    console.warn('[ai] 摘要失败，降级：', err.message)
-    return { summary: fallbackSummary(text), degraded: true }
+    console.warn('[ai] 评论失败，降级：', err.message)
+    return { comment: fallbackComment(text), degraded: true }
+  }
+}
+
+/** 润色正文；未配置模型时只做空白整理。 */
+export async function polish(content, cfg = {}, prompt = '') {
+  const text = String(content || '').trim()
+  if (!text) return { text: '', degraded: false }
+  if (!cfg.apiKey) return { text: fallbackPolish(text), degraded: true }
+  try {
+    const value = await chat(
+      [
+        { role: 'system', content: pickPrompt(prompt, DEFAULT_PROMPTS.polish) },
+        { role: 'user', content: text.slice(0, 6000) },
+      ],
+      cfg
+    )
+    if (!value) throw new Error('空响应')
+    return { text: value, degraded: false }
+  } catch (err) {
+    console.warn('[ai] 润色失败，降级：', err.message)
+    return { text: text, degraded: true }
   }
 }
 
 /** 生成 2~3 个标签；未配置模型时降级为关键词匹配。 */
-export async function suggestTags(content, cfg = {}) {
+export async function suggestTags(content, cfg = {}, prompt = '') {
   const text = String(content || '').trim()
   if (!text) return { tags: [], degraded: false }
   if (!cfg.apiKey) return { tags: fallbackTags(text), degraded: true }
   try {
     const raw = await chat(
       [
-        {
-          role: 'system',
-          content:
-            '你是中文标签助手。请为下面这段日记生成 2~3 个简短的中文标签（每个 2~4 字），用英文逗号分隔，只输出标签本身，不要解释。',
-        },
+        { role: 'system', content: pickPrompt(prompt, DEFAULT_PROMPTS.tags) },
         { role: 'user', content: text.slice(0, 4000) },
       ],
       cfg
@@ -139,7 +176,7 @@ export async function testConnection(cfg = {}) {
 }
 
 /** 根据一段时间内的记录生成周报/月报；未配置模型时降级为规则汇总。 */
-export async function generateReport(records, label = '', cfg = {}) {
+export async function generateReport(records, label = '', cfg = {}, prompt = '') {
   if (!records || records.length === 0) return { report: '', degraded: false, count: 0 }
   if (!cfg.apiKey) return { report: fallbackReport(records), degraded: true, count: records.length }
 
@@ -154,11 +191,7 @@ export async function generateReport(records, label = '', cfg = {}) {
   try {
     const report = await chat(
       [
-        {
-          role: 'system',
-          content:
-            '你是中文写作助手。请根据下面这段时间的日记，写一份简短的总结报告（200 字以内），包含：主要事件、收获、待改进。不要逐条复述。',
-        },
+        { role: 'system', content: pickPrompt(prompt, DEFAULT_PROMPTS.report) },
         { role: 'user', content: `时间范围：${label || '这段时间'}\n\n${corpus}` },
       ],
       cfg

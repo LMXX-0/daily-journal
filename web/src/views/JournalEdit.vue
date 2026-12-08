@@ -72,7 +72,14 @@
               <el-button size="small" :loading="uploading" @click="triggerImage"
                 >插入图片</el-button
               >
+              <span class="content-editor__divider" />
               <el-button size="small" :loading="tagLoading" @click="aiTags">AI 标签</el-button>
+              <el-button size="small" :loading="polish.loading" @click="aiPolish"
+                >AI 润色</el-button
+              >
+              <el-button size="small" :loading="aiLoading" @click="aiComment">
+                {{ form.comment ? '重新评论' : 'AI 评论' }}
+              </el-button>
             </div>
           </div>
           <el-input
@@ -97,24 +104,40 @@
         </div>
       </el-form-item>
 
-      <el-form-item label="AI 小结">
-        <div class="summary-block">
-          <div class="summary-toolbar">
-            <el-button size="small" :loading="aiLoading" @click="aiSummarize">
-              {{ form.summary ? '重新生成' : '生成小结' }}
+      <el-form-item label="AI 评论">
+        <div class="comment-block">
+          <div class="comment-toolbar">
+            <el-button
+              v-if="form.comment"
+              size="small"
+              link
+              type="danger"
+              @click="form.comment = ''"
+            >
+              清空
             </el-button>
-            <el-button v-if="form.summary" size="small" @click="form.summary = ''">清空</el-button>
-            <span class="summary-hint">小结单独保存、单独展示，不混在正文里</span>
+            <span class="comment-hint"
+              >评论单独保存、单独展示，不混在正文里；用上方「AI 评论」生成</span
+            >
           </div>
           <el-input
-            v-model="form.summary"
+            v-model="form.comment"
             type="textarea"
             :rows="4"
-            placeholder="点「生成小结」由 AI 生成，也可以自己改写；留空则不保存"
+            placeholder="点上方「AI 评论」由 AI 生成，也可以自己改写；留空则不保存"
           />
         </div>
       </el-form-item>
     </el-form>
+
+    <el-dialog v-model="polish.visible" title="AI 润色" width="600px" align-center>
+      <p class="polish-hint">下面是润色后的正文，你可以直接修改；确认后替换当前正文。</p>
+      <el-input v-model="polish.text" type="textarea" :rows="12" />
+      <template #footer>
+        <el-button @click="polish.visible = false">取消</el-button>
+        <el-button type="primary" @click="applyPolish">替换正文</el-button>
+      </template>
+    </el-dialog>
 
     <div class="edit-actions">
       <el-button @click="$router.push('/all')">返回列表</el-button>
@@ -131,7 +154,7 @@ import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
 import { uploadImage } from '../store/config'
-import { suggestTags, summarizeContent } from '../store/server'
+import { commentContent, polishContent, suggestTags } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
 import { applyTemplate, hasTemplate, stripTemplate } from '../utils/draft'
@@ -145,13 +168,14 @@ const aiLoading = ref(false)
 const tagLoading = ref(false)
 const uploading = ref(false)
 const imageInput = ref(null)
+const polish = reactive({ visible: false, loading: false, text: '' })
 
 const form = reactive({
   id: recordId.value,
   date: todayString(),
   title: '',
   content: '',
-  summary: '',
+  comment: '',
   tags: [],
 })
 
@@ -161,7 +185,7 @@ if (recordId.value) {
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
-    form.summary = existing.summary || ''
+    form.comment = existing.comment || ''
     form.tags = [...existing.tags]
   } else {
     ElMessage.warning('未找到该记录，将作为新记录创建')
@@ -178,7 +202,7 @@ if (recordId.value) {
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
-    form.summary = existing.summary || ''
+    form.comment = existing.comment || ''
     form.tags = [...existing.tags]
   } else {
     form.date = queryDate
@@ -198,7 +222,7 @@ watch(
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
-    form.summary = existing.summary || ''
+    form.comment = existing.comment || ''
     form.tags = [...existing.tags]
   }
 )
@@ -224,26 +248,53 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
-async function aiSummarize() {
+async function aiComment() {
   if (!form.content.trim()) {
-    ElMessage.warning('正文为空，无法生成小结')
+    ElMessage.warning('正文为空，无法生成评论')
     return
   }
-  const hadSummary = Boolean(form.summary.trim())
+  const hadComment = Boolean(form.comment.trim())
   aiLoading.value = true
   try {
-    const result = await summarizeContent(form.content)
-    const summary = String(result.summary || '').trim()
-    if (!summary) throw new Error('未返回摘要')
-    form.summary = summary
+    const result = await commentContent(form.content)
+    const comment = String(result.comment || '').trim()
+    if (!comment) throw new Error('未返回评论')
+    form.comment = comment
     ElMessage.success(
-      result.degraded ? '已生成规则小结（未配置大模型）' : hadSummary ? '小结已更新' : '小结已生成'
+      result.degraded ? '已生成规则评论（未配置大模型）' : hadComment ? '评论已更新' : '评论已生成'
     )
   } catch (err) {
-    ElMessage.error(`生成小结失败：${err.message}`)
+    ElMessage.error(`生成评论失败：${err.message}`)
   } finally {
     aiLoading.value = false
   }
+}
+
+async function aiPolish() {
+  if (!form.content.trim()) {
+    ElMessage.warning('正文为空，无法润色')
+    return
+  }
+  polish.loading = true
+  try {
+    const result = await polishContent(form.content)
+    const text = String(result.text || '').trim()
+    if (!text) throw new Error('未返回内容')
+    polish.text = text
+    polish.visible = true
+    if (result.degraded) ElMessage.info('未配置大模型，只做了基础整理')
+  } catch (err) {
+    ElMessage.error(`润色失败：${err.message}`)
+  } finally {
+    polish.loading = false
+  }
+}
+
+function applyPolish() {
+  form.content = polish.text
+  polish.visible = false
+  if (appSettings.markdown) contentMode.value = 'edit'
+  ElMessage.success('已替换正文')
 }
 
 async function aiTags() {
@@ -369,6 +420,19 @@ async function save() {
   color: var(--page-text-secondary);
 }
 
+.content-editor__divider {
+  width: 1px;
+  height: 18px;
+  background: var(--page-border);
+  margin: 0 2px;
+}
+
+.polish-hint {
+  margin: 0 0 8px;
+  color: var(--page-text-secondary);
+  font-size: 13px;
+}
+
 .content-editor__tools {
   display: flex;
   align-items: center;
@@ -381,11 +445,11 @@ async function save() {
   display: none;
 }
 
-.summary-block {
+.comment-block {
   width: 100%;
 }
 
-.summary-toolbar {
+.comment-toolbar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -393,7 +457,7 @@ async function save() {
   margin-bottom: 8px;
 }
 
-.summary-hint {
+.comment-hint {
   font-size: 12px;
   color: var(--page-text-secondary);
 }

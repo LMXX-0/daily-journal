@@ -1,4 +1,5 @@
 import { getSetting, setSetting } from './repo.js'
+import { DEFAULT_PROMPTS } from './ai.js'
 
 const DEFAULT_AI_BASE = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
 const DEFAULT_AI_MODEL = 'qwen-plus'
@@ -42,6 +43,33 @@ export function maskAiConfig(cfg) {
     model: cfg.model,
     apiKeyConfigured: Boolean(cfg.apiKey),
   }
+}
+
+// ---------- AI 提示词 ----------
+
+/** 读取提示词（缺省/空值回落到默认提示词）。 */
+export async function getAiPrompts() {
+  const stored = parse(await getSetting('ai_prompts'))
+  const prompts = { ...DEFAULT_PROMPTS }
+  for (const key of Object.keys(DEFAULT_PROMPTS)) {
+    const value = stored[key]
+    if (typeof value === 'string' && value.trim()) prompts[key] = value
+  }
+  return prompts
+}
+
+/** 保存提示词；传空字符串表示恢复该功能的默认提示词。 */
+export async function saveAiPrompts(patch = {}) {
+  const current = await getAiPrompts()
+  const next = { ...current }
+  for (const key of Object.keys(DEFAULT_PROMPTS)) {
+    if (patch[key] !== undefined) {
+      const value = String(patch[key]).trim()
+      next[key] = value || DEFAULT_PROMPTS[key]
+    }
+  }
+  await setSetting('ai_prompts', JSON.stringify(next))
+  return next
 }
 
 // ---------- 图片存储（S3 兼容）配置 ----------

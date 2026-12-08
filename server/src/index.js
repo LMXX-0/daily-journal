@@ -18,14 +18,23 @@ import {
 } from './repo.js'
 import {
   getAiConfig,
+  getAiPrompts,
   getS3Config,
   maskAiConfig,
   maskS3Config,
   saveAiConfig,
+  saveAiPrompts,
   saveS3Config,
 } from './config.js'
 import { s3Ready, testS3, uploadToS3 } from './storage.js'
-import { generateReport, suggestTags, summarize, testConnection } from './ai.js'
+import {
+  DEFAULT_PROMPTS,
+  comment,
+  generateReport,
+  polish,
+  suggestTags,
+  testConnection,
+} from './ai.js'
 import { startBackupSchedule } from './backup.js'
 
 // 读取 server/.env（Node 20.12+ 内置；文件不存在时忽略）
@@ -87,7 +96,7 @@ function sanitize(records) {
       ...record,
       title: String(record.title ?? '').slice(0, MAX_TITLE),
       content: String(record.content ?? '').slice(0, MAX_CONTENT),
-      summary: String(record.summary ?? '').slice(0, MAX_CONTENT),
+      comment: String(record.comment ?? '').slice(0, MAX_CONTENT),
     }))
 }
 
@@ -156,16 +165,31 @@ app.delete(
   })
 )
 
-// ---- 大模型：生成正文摘要 ----
+// ---- 大模型：生成评论（原「摘要」）----
 app.post(
-  '/api/ai/summarize',
+  '/api/ai/comment',
   asyncHandler(async (req, res) => {
     const content = typeof req.body?.content === 'string' ? req.body.content : ''
     if (!content.trim()) {
       res.status(400).json({ message: '内容为空' })
       return
     }
-    res.json(await summarize(content, await getAiConfig()))
+    const prompts = await getAiPrompts()
+    res.json(await comment(content, await getAiConfig(), prompts.comment))
+  })
+)
+
+// ---- 大模型：润色正文 ----
+app.post(
+  '/api/ai/polish',
+  asyncHandler(async (req, res) => {
+    const content = typeof req.body?.content === 'string' ? req.body.content : ''
+    if (!content.trim()) {
+      res.status(400).json({ message: '内容为空' })
+      return
+    }
+    const prompts = await getAiPrompts()
+    res.json(await polish(content, await getAiConfig(), prompts.polish))
   })
 )
 
@@ -178,7 +202,8 @@ app.post(
       res.status(400).json({ message: '内容为空' })
       return
     }
-    res.json(await suggestTags(content, await getAiConfig()))
+    const prompts = await getAiPrompts()
+    res.json(await suggestTags(content, await getAiConfig(), prompts.tags))
   })
 )
 
@@ -194,7 +219,8 @@ app.post(
       return
     }
     const records = await listRecordsBetween(from, to)
-    res.json(await generateReport(records, label, await getAiConfig()))
+    const prompts = await getAiPrompts()
+    res.json(await generateReport(records, label, await getAiConfig(), prompts.report))
   })
 )
 
@@ -258,6 +284,23 @@ app.put(
       model: body.model,
     })
     res.json(maskAiConfig(saved))
+  })
+)
+
+// ---- 设置：AI 提示词 ----
+app.get(
+  '/api/settings/ai-prompts',
+  asyncHandler(async (req, res) => {
+    res.json({ prompts: await getAiPrompts(), defaults: DEFAULT_PROMPTS })
+  })
+)
+
+app.put(
+  '/api/settings/ai-prompts',
+  asyncHandler(async (req, res) => {
+    const body = req.body || {}
+    const prompts = await saveAiPrompts(body)
+    res.json({ prompts, defaults: DEFAULT_PROMPTS })
   })
 )
 

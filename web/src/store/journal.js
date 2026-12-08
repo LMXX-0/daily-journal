@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 每日记录的数据层。
  * - localStorage 是本地缓存（离线可用、秒开）；
  * - 服务端文件（server/data/journal.json）是权威存储，防止清缓存丢数据。
@@ -61,7 +61,7 @@ function normalizeRecord(input, now) {
     date: String(input.date).slice(0, 10),
     title: String(input.title ?? '').trim(),
     content: String(input.content ?? ''),
-    summary: String(input.summary ?? ''),
+    comment: String(input.comment ?? ''),
     tags: Array.isArray(input.tags)
       ? input.tags
           .map((tag) => String(tag).trim())
