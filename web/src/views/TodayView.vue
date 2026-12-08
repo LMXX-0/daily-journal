@@ -13,14 +13,19 @@
       </div>
 
       <template v-if="record">
-        <h2 class="today-title">{{ record.title || '（无标题）' }}</h2>
+        <h2 v-if="record.title" class="today-title">{{ record.title }}</h2>
         <div v-if="record.tags.length" class="today-tags">
           <el-tag v-for="tag in record.tags" :key="tag" size="small" effect="plain">{{
             tag
           }}</el-tag>
         </div>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="appSettings.markdown" class="today-content" v-html="renderedContent" />
+        <!-- eslint-disable vue/no-v-html -->
+        <div
+          v-if="appSettings.markdown"
+          class="today-content today-content--md"
+          v-html="renderedContent"
+        />
+        <!-- eslint-enable vue/no-v-html -->
         <p v-else class="today-content">{{ record.content }}</p>
       </template>
 
@@ -88,7 +93,7 @@ function writeToday() {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .today-date {
@@ -108,32 +113,104 @@ function writeToday() {
 }
 
 .today-title {
-  margin: 0 0 8px;
-  font-size: 20px;
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.4;
 }
 
 .today-tags {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
+/* 纯文本：保留换行 */
 .today-content {
   margin: 0;
-  line-height: 1.8;
+  line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.today-content :deep(img) {
+/* Markdown 渲染：紧凑排版，不再保留源码空行 */
+.today-content--md {
+  white-space: normal;
+  line-height: 1.65;
+}
+
+.today-content--md :deep(h1),
+.today-content--md :deep(h2),
+.today-content--md :deep(h3),
+.today-content--md :deep(h4) {
+  margin: 10px 0 4px;
+  line-height: 1.35;
+}
+
+.today-content--md :deep(h1:first-child),
+.today-content--md :deep(h2:first-child),
+.today-content--md :deep(h3:first-child),
+.today-content--md :deep(h4:first-child) {
+  margin-top: 0;
+}
+
+.today-content--md :deep(h1) {
+  font-size: 19px;
+}
+
+.today-content--md :deep(h2) {
+  font-size: 16px;
+}
+
+.today-content--md :deep(h3) {
+  font-size: 15px;
+}
+
+.today-content--md :deep(p) {
+  margin: 0 0 6px;
+}
+
+.today-content--md :deep(ul),
+.today-content--md :deep(ol) {
+  margin: 2px 0 6px;
+  padding-left: 20px;
+}
+
+.today-content--md :deep(li) {
+  margin: 1px 0;
+}
+
+.today-content--md :deep(blockquote) {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--page-border);
+  color: var(--page-text-secondary);
+}
+
+.today-content--md :deep(pre) {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--page-hover);
+  overflow-x: auto;
+}
+
+.today-content--md :deep(code) {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--page-hover);
+  font-size: 0.92em;
+}
+
+.today-content--md :deep(img) {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: 6px;
+  margin: 4px 0;
 }
 
 .today-footer {
-  margin-top: 18px;
-  padding-top: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--page-border);
   display: flex;
   gap: 8px;

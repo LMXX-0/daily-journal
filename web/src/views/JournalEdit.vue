@@ -282,12 +282,20 @@ async function save() {
 }
 
 .edit-title {
-  margin: 4px 0 20px;
+  margin: 4px 0 14px;
   font-size: 20px;
 }
 
 .full {
   width: 100%;
+}
+
+.edit-card :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.edit-card :deep(.el-textarea__inner) {
+  line-height: 1.6;
 }
 
 .content-editor {
@@ -319,12 +327,12 @@ async function save() {
 }
 
 .markdown-preview {
-  min-height: 240px;
+  min-height: 200px;
   padding: 12px 16px;
   border: 1px solid var(--page-border);
   border-radius: 8px;
   background: var(--page-surface);
-  line-height: 1.8;
+  line-height: 1.65;
   word-break: break-word;
 }
 
@@ -337,8 +345,15 @@ async function save() {
 .markdown-preview :deep(h2),
 .markdown-preview :deep(h3),
 .markdown-preview :deep(h4) {
-  margin: 16px 0 8px;
-  line-height: 1.4;
+  margin: 10px 0 4px;
+  line-height: 1.35;
+}
+
+.markdown-preview :deep(h1:first-child),
+.markdown-preview :deep(h2:first-child),
+.markdown-preview :deep(h3:first-child),
+.markdown-preview :deep(h4:first-child) {
+  margin-top: 0;
 }
 
 .markdown-preview :deep(h1) {
@@ -354,17 +369,17 @@ async function save() {
 }
 
 .markdown-preview :deep(p) {
-  margin: 8px 0;
+  margin: 4px 0;
 }
 
 .markdown-preview :deep(ul),
 .markdown-preview :deep(ol) {
-  margin: 8px 0;
-  padding-left: 22px;
+  margin: 4px 0;
+  padding-left: 20px;
 }
 
 .markdown-preview :deep(li) {
-  margin: 4px 0;
+  margin: 2px 0;
 }
 
 .markdown-preview :deep(code) {
