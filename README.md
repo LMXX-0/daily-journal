@@ -34,6 +34,13 @@
 |---|---|
 | ![外观主题](docs/images/theme.png) | ![日历（薄荷主题）](docs/images/calendar-theme.png) |
 
+## 文档
+
+- [系统说明书](docs/每日记录-系统说明书.docx)：需求分析、系统设计、数据库设计、功能实现、接口、测试、部署与总结（16 页，含 9 张界面图与 18 张表）。
+- [演示文稿](docs/每日记录-演示.pptx)：16 页演示 PPT（背景与目标、功能总览、架构与数据流、界面演示、AI 能力、主题、测试、部署）。
+- 生成脚本：`scripts/docs/gen_manual.py`（Word）、`scripts/docs/gen_slides.py`（PPT），修改文案后重新运行即可再生成。
+- `docs/images/` 同时存放 README 与文档使用的界面截图。
+
 ## 技术栈
 
 | 层 | 技术 |
