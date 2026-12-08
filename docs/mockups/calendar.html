@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --bg: #f7f5f1;
+        --surface: #ffffff;
+        --line: #ece8e1;
+        --text: #33322e;
+        --muted: #8d877c;
+        --accent: #b4694f;
+        --accent-soft: #f4e8e2;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 1280px;
+        min-height: 1000px;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          'Microsoft YaHei',
+          'PingFang SC',
+          -apple-system,
+          sans-serif;
+      }
+      .topbar {
+        height: 62px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+      }
+      .left {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .brand .logo {
+        font-size: 22px;
+      }
+      .nav {
+        display: flex;
+        gap: 6px;
+        margin-left: 14px;
+      }
+      .nav span {
+        padding: 6px 14px;
+        border-radius: 9px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .nav .active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .sync {
+        font-size: 13px;
+        color: #6a8f5e;
+        background: #eef5ea;
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+      .wrap {
+        max-width: 1130px;
+        margin: 0 auto;
+        padding: 26px 32px;
+        display: flex;
+        gap: 24px;
+      }
+      .cal {
+        flex: 1.55;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 22px;
+      }
+      .cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .cal-title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .nav-btns {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        font-size: 13px;
+        color: #5b564d;
+        cursor: pointer;
+      }
+      .weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .weekdays span {
+        text-align: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+      }
+      .cell {
+        aspect-ratio: 1/1;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        background: #fff;
+      }
+      .cell.blank {
+        border: none;
+        background: transparent;
+      }
+      .cell.today {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .cell.has {
+        background: var(--accent-soft);
+        border-color: #e6cfc2;
+      }
+      .cell .cnt {
+        font-size: 11px;
+        color: var(--accent);
+        margin-top: 2px;
+      }
+      .panel {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 22px;
+      }
+      .panel h2 {
+        font-size: 18px;
+        margin-bottom: 3px;
+      }
+      .panel .sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+      .p-entry {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .p-entry:last-of-type {
+        border-bottom: none;
+      }
+      .p-entry h3 {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+      .p-entry p {
+        font-size: 13px;
+        color: #6b665c;
+        line-height: 1.6;
+      }
+      .p-entry .link {
+        font-size: 12px;
+        color: var(--accent);
+        margin-top: 6px;
+      }
+      .write-btn {
+        width: 100%;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px dashed #d8cfc3;
+        background: var(--bg);
+        color: #8d877c;
+        font-size: 13px;
+        cursor: pointer;
+        margin-top: 14px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 22px;
+      }
+      .stat {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .stat .n {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .stat .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .badge {
+        position: fixed;
+        left: 24px;
+        bottom: 20px;
+        font-size: 12px;
+        color: #a69f92;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="left">
+        <div class="brand"><span class="logo">📔</span>每日记录</div>
+        <div class="nav"><span>记录</span><span class="active">日历</span></div>
+      </div>
+      <div class="sync">已同步 · 15 条</div>
+    </div>
+    <div class="wrap">
+      <section class="cal">
+        <div class="cal-head">
+          <div class="cal-title">2026 年 12 月</div>
+          <div class="nav-btns">
+            <button class="btn">‹</button><button class="btn">今天</button
+            ><button class="btn">›</button>
+          </div>
+        </div>
+        <div class="weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span
+          ><span>六</span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="stats">
+          <div class="stat">
+            <div class="n">15</div>
+            <div class="l">总记录</div>
+          </div>
+          <div class="stat">
+            <div class="n">12</div>
+            <div class="l">本月记录</div>
+          </div>
+          <div class="stat">
+            <div class="n">5</div>
+            <div class="l">连续记录（天）</div>
+          </div>
+        </div>
+      </section>
+      <aside class="panel">
+        <h2>12 月 1 日</h2>
+        <div class="sub">周二 · 3 条记录</div>
+        <div class="p-entry">
+          <h3>十二月的第一天</h3>
+          <p>昨晚睡得好晚，今早出门又有点拖拉。</p>
+          <div class="link">编辑</div>
+        </div>
+        <div class="p-entry">
+          <h3>今天的待办</h3>
+          <p>把桌面收拾一下，顺手记了几条待办。</p>
+          <div class="link">编辑</div>
+        </div>
+        <div class="p-entry">
+          <h3>随手一记</h3>
+          <p>楼下吃了碗面，味道一般，但很暖。</p>
+          <div class="link">编辑</div>
+        </div>
+        <button class="write-btn">+ 写这一天</button>
+      </aside>
+    </div>
+    <script>
+      const counts = { 1: 3, 2: 1, 5: 1, 6: 1, 7: 1, 8: 2, 11: 1, 12: 1, 15: 1 }
+      const firstWeekday = 2
+      const days = 31
+      const grid = document.getElementById('grid')
+      const cells = []
+      for (let i = 0; i < firstWeekday; i++) cells.push(null)
+      for (let d = 1; d <= days; d++) cells.push(d)
+      while (cells.length % 7 !== 0) cells.push(null)
+      for (const c of cells) {
+        const el = document.createElement('div')
+        el.className = 'cell'
+        if (c === null) {
+          el.classList.add('blank')
+        } else {
+          el.innerHTML = '<span>' + c + '</span>'
+          if (counts[c]) {
+            el.classList.add('has')
+            el.insertAdjacentHTML('beforeend', '<span class="cnt">' + counts[c] + ' 条</span>')
+          }
+          if (c === 8) el.classList.add('today')
+        }
+        grid.appendChild(el)
+      }
+    </script>
+    <div class="badge">设计示意 · 示例数据</div>
+  </body>
+</html>

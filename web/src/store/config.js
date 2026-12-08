@@ -2,9 +2,9 @@
  * 应用设置 API（AI 模型 / 图片存储），对应 server/src/index.js 的 /api/settings*。
  */
 
-async function request(url, options = {}) {
+async function request(url, options = {}, timeout = 8000) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 8000)
+  const timer = setTimeout(() => controller.abort(), timeout)
   try {
     const res = await fetch(url, {
       headers: { 'Content-Type': 'application/json' },
@@ -35,6 +35,20 @@ export function fetchStorageConfig() {
 
 export function saveStorageConfig(payload) {
   return request('/api/settings/storage', { method: 'PUT', body: JSON.stringify(payload) })
+}
+
+/** 测试 AI 模型连接（可传未保存的表单值） */
+export function testAiConfig(payload = {}) {
+  return request('/api/settings/ai/test', { method: 'POST', body: JSON.stringify(payload) }, 25000)
+}
+
+/** 测试图片存储连接（可传未保存的表单值） */
+export function testStorageConfig(payload = {}) {
+  return request(
+    '/api/settings/storage/test',
+    { method: 'POST', body: JSON.stringify(payload) },
+    25000
+  )
 }
 
 /** 上传图片到 S3（服务端转发），返回 { key, url } */

@@ -22,8 +22,8 @@ import {
   saveAiConfig,
   saveS3Config,
 } from './config.js'
-import { s3Ready, uploadToS3 } from './storage.js'
-import { generateReport, suggestTags, summarize } from './ai.js'
+import { s3Ready, testS3, uploadToS3 } from './storage.js'
+import { generateReport, suggestTags, summarize, testConnection } from './ai.js'
 import { startBackupSchedule } from './backup.js'
 
 // 读取 server/.env（Node 20.12+ 内置；文件不存在时忽略）
@@ -237,6 +237,37 @@ app.put(
       publicBaseUrl: body.publicBaseUrl,
     })
     res.json(maskS3Config(saved))
+  })
+)
+
+// ---- 测试连接（优先用表单里未保存的值，缺省回退到已保存配置）----
+app.post(
+  '/api/settings/ai/test',
+  asyncHandler(async (req, res) => {
+    const body = req.body || {}
+    const saved = await getAiConfig()
+    const cfg = {
+      baseUrl: String(body.baseUrl || '').trim() || saved.baseUrl,
+      apiKey: String(body.apiKey || '').trim() || saved.apiKey,
+      model: String(body.model || '').trim() || saved.model,
+    }
+    res.json(await testConnection(cfg))
+  })
+)
+
+app.post(
+  '/api/settings/storage/test',
+  asyncHandler(async (req, res) => {
+    const body = req.body || {}
+    const saved = await getS3Config()
+    const cfg = {
+      endpoint: String(body.endpoint || '').trim() || saved.endpoint,
+      region: String(body.region || '').trim() || saved.region,
+      bucket: String(body.bucket || '').trim() || saved.bucket,
+      accessKeyId: String(body.accessKeyId || '').trim() || saved.accessKeyId,
+      secretAccessKey: String(body.secretAccessKey || '').trim() || saved.secretAccessKey,
+    }
+    res.json(await testS3(cfg))
   })
 )
 

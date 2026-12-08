@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --bg: #f7f5f1;
+        --surface: #ffffff;
+        --line: #ece8e1;
+        --text: #33322e;
+        --muted: #8d877c;
+        --accent: #b4694f;
+        --accent-soft: #f4e8e2;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 1280px;
+        min-height: 900px;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          'Microsoft YaHei',
+          'PingFang SC',
+          -apple-system,
+          sans-serif;
+      }
+      .topbar {
+        height: 62px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+      }
+      .left {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .brand .logo {
+        font-size: 22px;
+      }
+      .nav {
+        display: flex;
+        gap: 6px;
+        margin-left: 14px;
+      }
+      .nav span {
+        padding: 6px 14px;
+        border-radius: 9px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .nav .active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .sync {
+        font-size: 13px;
+        color: #6a8f5e;
+        background: #eef5ea;
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+      .doc {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 42px 32px 90px;
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        font-size: 13px;
+        color: #5b564d;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        padding: 6px 12px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tag {
+        font-size: 13px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 6px 12px;
+        border-radius: 9px;
+      }
+      .add {
+        font-size: 13px;
+        color: #bdb6aa;
+        padding: 6px 8px;
+      }
+      .title {
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        margin-bottom: 24px;
+      }
+      .content {
+        font-size: 16px;
+        line-height: 1.9;
+        color: #4a463f;
+      }
+      .content p {
+        margin-bottom: 16px;
+      }
+      .hint {
+        margin-top: 30px;
+        font-size: 12px;
+        color: #bdb6aa;
+      }
+      .fab {
+        position: fixed;
+        right: 40px;
+        bottom: 34px;
+        height: 46px;
+        padding: 0 26px;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(180, 105, 79, 0.28);
+      }
+      .badge {
+        position: fixed;
+        left: 24px;
+        bottom: 20px;
+        font-size: 12px;
+        color: #a69f92;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="left">
+        <div class="brand"><span class="logo">📔</span>每日记录</div>
+        <div class="nav"><span>记录</span><span class="active">写记录</span></div>
+      </div>
+      <div class="sync">已同步 · 15 条</div>
+    </div>
+    <div class="doc">
+      <div class="meta">
+        <span class="chip">📅 2026-12-01</span>
+        <span class="tag">生活</span>
+        <span class="tag">随笔</span>
+        <span class="add">+ 添加标签</span>
+      </div>
+      <h1 class="title">十二月的第一天</h1>
+      <div class="content">
+        <p>昨晚睡得好晚，今早出门又有点拖拉。</p>
+        <p>中午在楼下吃了碗面，回来把桌面收拾了一下，顺手记了几条待办。</p>
+        <p>晚上想早点睡，明天开始把作息调回来。</p>
+      </div>
+      <div class="hint">草稿已自动保存 · 刚刚</div>
+    </div>
+    <button class="fab">保存</button>
+    <div class="badge">设计示意 · 示例数据</div>
+  </body>
+</html>

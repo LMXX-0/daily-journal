@@ -136,6 +136,7 @@ npm run test:watch   # 监听模式
 - **基础**：Markdown 编辑与预览开关。
 - **AI 模型**：接口地址（OpenAI 兼容，如 `https://dashscope.aliyuncs.com/compatible-mode/v1`）、API Key、模型名。保存后 AI 总结 / 标签 / 周报走你的模型；未配置则规则降级。
 - **图片存储**：S3 兼容对象存储，如缤纷云：Endpoint `https://s3.bitiful.net`、Region `cn-east-1`、Bucket、AccessKey / SecretKey、可选公开访问域名。配置后编辑页「插入图片」即可上传。
+- 两个配置区都有 **「测试连接」**：AI 会发一次最小对话并返回耗时，图片存储会校验存储桶是否可访问。
 
 配置保存在数据库 `app_setting` 表；API Key / Secret 只写不读，前端仅显示「已配置」。
 

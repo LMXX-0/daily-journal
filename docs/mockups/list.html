@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --bg: #f7f5f1;
+        --surface: #ffffff;
+        --line: #ece8e1;
+        --text: #33322e;
+        --muted: #8d877c;
+        --accent: #b4694f;
+        --accent-soft: #f4e8e2;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 1280px;
+        min-height: 1100px;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          'Microsoft YaHei',
+          'PingFang SC',
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      .topbar {
+        height: 62px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+      }
+      .left {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .brand .logo {
+        font-size: 22px;
+      }
+      .nav {
+        display: flex;
+        gap: 6px;
+        margin-left: 14px;
+      }
+      .nav span {
+        padding: 6px 14px;
+        border-radius: 9px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .nav .active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .sync {
+        font-size: 13px;
+        color: #6a8f5e;
+        background: #eef5ea;
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 26px 32px;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .search {
+        flex: 1;
+        max-width: 340px;
+        height: 40px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .search .q {
+        color: var(--text);
+      }
+      .search .x {
+        margin-left: auto;
+        color: #bdb6aa;
+        font-size: 12px;
+      }
+      .select {
+        height: 40px;
+        padding: 0 14px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: #5b564d;
+      }
+      .btns {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+      }
+      .btn {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        font-size: 14px;
+        color: #5b564d;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      .month {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 26px 0 4px;
+        color: var(--muted);
+        font-size: 13px;
+        letter-spacing: 2px;
+      }
+      .month::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .entry {
+        display: flex;
+        gap: 22px;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .date {
+        width: 66px;
+        flex-shrink: 0;
+        text-align: right;
+        padding-top: 2px;
+      }
+      .date .d {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 1px;
+      }
+      .date .w {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+        display: block;
+      }
+      .body {
+        flex: 1;
+        min-width: 0;
+      }
+      .body h3 {
+        font-size: 17px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .body p {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #6b665c;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tags {
+        display: flex;
+        gap: 8px;
+        margin-top: 9px;
+      }
+      .tag {
+        font-size: 12px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+      mark {
+        background: #f6e4da;
+        color: #a0522d;
+        border-radius: 4px;
+        padding: 1px 4px;
+        box-shadow: inset 0 -2px 0 #eac9b8;
+      }
+      .badge {
+        position: fixed;
+        left: 24px;
+        bottom: 20px;
+        font-size: 12px;
+        color: #a69f92;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="left">
+        <div class="brand"><span class="logo">📔</span>每日记录</div>
+        <div class="nav"><span class="active">记录</span><span>日历</span></div>
+      </div>
+      <div class="sync">已同步 · 15 条</div>
+    </div>
+    <div class="wrap">
+      <div class="toolbar">
+        <div class="search">🔍 <span class="q">今天</span><span class="x">✕</span></div>
+        <div class="select">全部标签 ▾</div>
+        <div class="btns">
+          <button class="btn">导出</button>
+          <button class="btn">导入</button>
+          <button class="btn primary">+ 写今日记录</button>
+        </div>
+      </div>
+
+      <div class="month">2026 年 12 月</div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">08</div>
+          <span class="w">周二</span>
+        </div>
+        <div class="body">
+          <h3>早起</h3>
+          <p><mark>今天</mark>六点半就醒了，出门跑了步，回来精神不错。</p>
+          <div class="tags"><span class="tag">运动</span><span class="tag">日常</span></div>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">05</div>
+          <span class="w">周六</span>
+        </div>
+        <div class="body">
+          <h3>读书</h3>
+          <p>读完了手上这本，记了几句笔记，<mark>今天</mark>整体很安静。</p>
+          <div class="tags"><span class="tag">读书</span></div>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">02</div>
+          <span class="w">周三</span>
+        </div>
+        <div class="body">
+          <h3>把项目收尾了</h3>
+          <p>下午把遗留的两个问题处理掉，<mark>今天</mark>终于能松口气。</p>
+          <div class="tags"><span class="tag">工作</span></div>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">01</div>
+          <span class="w">周二</span>
+        </div>
+        <div class="body">
+          <h3>十二月的第一天</h3>
+          <p>昨晚睡得好晚，今早出门又有点拖拉。</p>
+          <div class="tags"><span class="tag">生活</span><span class="tag">随笔</span></div>
+        </div>
+      </div>
+
+      <div class="month">2026 年 11 月</div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">30</div>
+          <span class="w">周一</span>
+        </div>
+        <div class="body">
+          <h3>月末复盘</h3>
+          <p>十一月整体还行，完成了几件拖了很久的事。</p>
+          <div class="tags"><span class="tag">复盘</span></div>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="date">
+          <div class="d">28</div>
+          <span class="w">周六</span>
+        </div>
+        <div class="body">
+          <h3>周末整理</h3>
+          <p>把桌面和书柜都收拾了一遍，清爽不少。</p>
+          <div class="tags"><span class="tag">整理</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="badge">设计示意 · 示例数据</div>
+  </body>
+</html>

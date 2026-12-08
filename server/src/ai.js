@@ -121,6 +121,23 @@ export async function suggestTags(content, cfg = {}) {
   }
 }
 
+/** 测试 AI 连接：发一次最小对话，返回是否可用。 */
+export async function testConnection(cfg = {}) {
+  if (!cfg.apiKey) return { ok: false, message: '未填写 API Key' }
+  const started = Date.now()
+  try {
+    const reply = await chat([{ role: 'user', content: 'ping' }], cfg)
+    const latency = Date.now() - started
+    return {
+      ok: true,
+      message: `连接成功（${latency}ms）${reply ? '，模型已响应' : ''}`,
+      latency,
+    }
+  } catch (err) {
+    return { ok: false, message: `连接失败：${err.message}` }
+  }
+}
+
 /** 根据一段时间内的记录生成周报/月报；未配置模型时降级为规则汇总。 */
 export async function generateReport(records, label = '', cfg = {}) {
   if (!records || records.length === 0) return { report: '', degraded: false, count: 0 }

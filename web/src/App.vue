@@ -111,6 +111,9 @@
                 >
                   保存
                 </el-button>
+                <el-button size="small" :loading="aiTesting" @click="testAiConnection">
+                  测试连接
+                </el-button>
                 <span class="settings-status">
                   {{ aiConfig.apiKeyConfigured ? '已接入模型' : '未配置，AI 功能使用规则降级' }}
                 </span>
@@ -179,6 +182,9 @@
                 >
                   保存
                 </el-button>
+                <el-button size="small" :loading="storageTesting" @click="testStorageConnection">
+                  测试连接
+                </el-button>
                 <span class="settings-status">
                   {{ storageConfig.configured ? '已接入对象存储' : '未配置' }}
                 </span>
@@ -230,6 +236,8 @@ import {
   fetchStorageConfig,
   saveAiConfig as saveAiConfigApi,
   saveStorageConfig as saveStorageConfigApi,
+  testAiConfig,
+  testStorageConfig,
 } from './store/config'
 
 initTheme()
@@ -242,6 +250,7 @@ const route = useRoute()
 const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
 const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
 const aiSaving = ref(false)
+const aiTesting = ref(false)
 
 const storageConfig = ref({
   endpoint: '',
@@ -261,6 +270,7 @@ const storageForm = reactive({
   publicBaseUrl: '',
 })
 const storageSaving = ref(false)
+const storageTesting = ref(false)
 
 const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
 const importInput = ref(null)
@@ -380,6 +390,42 @@ async function saveStorageConfigHandler() {
     ElMessage.error(`保存失败：${err.message}`)
   } finally {
     storageSaving.value = false
+  }
+}
+
+async function testAiConnection() {
+  aiTesting.value = true
+  try {
+    const result = await testAiConfig({
+      baseUrl: aiForm.baseUrl,
+      apiKey: aiForm.apiKey,
+      model: aiForm.model,
+    })
+    if (result.ok) ElMessage.success(result.message || 'AI 连接成功')
+    else ElMessage.error(result.message || 'AI 连接失败')
+  } catch (err) {
+    ElMessage.error(`测试失败：${err.message}`)
+  } finally {
+    aiTesting.value = false
+  }
+}
+
+async function testStorageConnection() {
+  storageTesting.value = true
+  try {
+    const result = await testStorageConfig({
+      endpoint: storageForm.endpoint,
+      region: storageForm.region,
+      bucket: storageForm.bucket,
+      accessKeyId: storageForm.accessKeyId,
+      secretAccessKey: storageForm.secretAccessKey,
+    })
+    if (result.ok) ElMessage.success(result.message || '存储连接成功')
+    else ElMessage.error(result.message || '存储连接失败')
+  } catch (err) {
+    ElMessage.error(`测试失败：${err.message}`)
+  } finally {
+    storageTesting.value = false
   }
 }
 
