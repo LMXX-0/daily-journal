@@ -23,7 +23,7 @@
         <p v-else class="view-content">{{ record.content }}</p>
 
         <div v-if="record.comment" class="view-comment">
-          <div class="view-comment__label">AI 评论</div>
+          <div class="view-comment__label">评论</div>
           <!-- eslint-disable vue/no-v-html -->
           <div
             v-if="appSettings.markdown"

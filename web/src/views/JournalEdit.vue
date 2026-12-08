@@ -27,7 +27,10 @@
         <div class="tag-editor">
           <el-input
             v-model="tagInput"
-            placeholder="输入标签后回车添加"
+            :disabled="form.tags.length >= MAX_TAGS"
+            :placeholder="
+              form.tags.length >= MAX_TAGS ? `最多 ${MAX_TAGS} 个标签` : '输入标签后回车添加'
+            "
             clearable
             @keyup.enter="addTag"
           />
@@ -41,6 +44,7 @@
               {{ tag }}
             </el-tag>
           </div>
+          <span class="tag-counter">{{ form.tags.length }}/{{ MAX_TAGS }}</span>
         </div>
       </el-form-item>
 
@@ -104,28 +108,33 @@
         </div>
       </el-form-item>
 
-      <el-form-item label="AI 评论">
+      <el-form-item label="评论">
         <div class="comment-block">
           <div class="comment-toolbar">
-            <el-button
-              v-if="form.comment"
-              size="small"
-              link
-              type="danger"
-              @click="form.comment = ''"
-            >
-              清空
-            </el-button>
-            <span class="comment-hint"
-              >评论单独保存、单独展示，不混在正文里；用上方「AI 评论」生成</span
-            >
+            <span class="comment-hint">与正文分开保存；用上方「AI 评论」生成，也可以自己写</span>
+            <div class="comment-toolbar__ops">
+              <el-button
+                v-if="form.comment"
+                size="small"
+                link
+                type="danger"
+                @click="form.comment = ''"
+              >
+                清空
+              </el-button>
+              <el-button size="small" link type="primary" @click="commentOpen = !commentOpen">
+                {{ commentOpen ? '收起' : '展开' }}
+              </el-button>
+            </div>
           </div>
           <el-input
+            v-show="commentOpen"
             v-model="form.comment"
             type="textarea"
             :rows="4"
             placeholder="点上方「AI 评论」由 AI 生成，也可以自己改写；留空则不保存"
           />
+          <p v-if="!commentOpen && form.comment" class="comment-preview">{{ form.comment }}</p>
         </div>
       </el-form-item>
     </el-form>
@@ -164,6 +173,8 @@ const router = useRouter()
 
 const recordId = computed(() => route.params.id || null)
 const tagInput = ref('')
+const MAX_TAGS = 4
+const commentOpen = ref(true)
 const aiLoading = ref(false)
 const tagLoading = ref(false)
 const uploading = ref(false)
@@ -240,6 +251,10 @@ const contentPlaceholder = computed(() =>
 function addTag() {
   const tag = tagInput.value.trim()
   if (!tag) return
+  if (form.tags.length >= MAX_TAGS) {
+    ElMessage.warning(`最多添加 ${MAX_TAGS} 个标签`)
+    return
+  }
   if (!form.tags.includes(tag)) {
     form.tags.push(tag)
   }
@@ -312,7 +327,12 @@ async function aiTags() {
       ElMessage.warning('未生成标签')
       return
     }
+    if (form.tags.length >= MAX_TAGS) {
+      ElMessage.warning(`最多 ${MAX_TAGS} 个标签，请先删掉一个`)
+      return
+    }
     for (const tag of tags) {
+      if (form.tags.length >= MAX_TAGS) break
       if (!form.tags.includes(tag)) form.tags.push(tag)
     }
     ElMessage.success(result.degraded ? '已生成规则标签（未配置大模型）' : 'AI 标签已添加')
@@ -460,6 +480,32 @@ async function save() {
 }
 
 .comment-hint {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
+.comment-toolbar__ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.comment-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--page-hover);
+  color: var(--page-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tag-counter {
   font-size: 12px;
   color: var(--page-text-secondary);
 }

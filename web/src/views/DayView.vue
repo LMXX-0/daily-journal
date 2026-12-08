@@ -64,7 +64,7 @@
         <p v-else class="day-content">{{ record.content }}</p>
 
         <div v-if="record.comment" class="day-comment">
-          <div class="day-comment__label">AI 评论</div>
+          <div class="day-comment__label">评论</div>
           <!-- eslint-disable vue/no-v-html -->
           <div
             v-if="appSettings.markdown"
@@ -415,7 +415,7 @@ html.dark .picker-cell.is-today {
   line-height: 1.35;
 }
 
-/* AI 评论：独立区块，与正文区分 */
+/* 评论：独立区块，与正文区分 */
 .day-comment {
   margin-top: 14px;
   padding: 10px 12px;
