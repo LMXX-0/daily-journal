@@ -2,301 +2,319 @@
   <div class="settings-view">
     <h2 class="page-title">设置</h2>
 
-    <el-card class="settings-card">
-      <template #header>基础</template>
-      <div class="settings-row">
-        <div class="settings-row__label">
-          <span>Markdown 编辑与预览</span>
-          <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
-        </div>
-        <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
-      </div>
-      <div class="settings-divider" />
-      <div class="settings-row">
-        <div class="settings-row__label">
-          <span>数据备份</span>
-          <small>导出全部记录为 JSON，或从 JSON 文件导入</small>
-        </div>
-        <div class="settings-data-actions">
-          <el-button size="small" @click="handleExport">导出 JSON</el-button>
-          <el-button size="small" @click="triggerImport">导入 JSON</el-button>
-        </div>
-      </div>
-      <div class="settings-divider" />
-      <el-collapse class="settings-collapse">
-        <el-collapse-item title="支持哪些 Markdown 格式？" name="md">
-          <table class="md-help">
-            <tbody>
-              <tr>
-                <td>标题</td>
-                <td>
-                  <code>#</code> ~ <code>####</code>（正文建议从
-                  <code>##</code> 开始，避免与记录标题重复）
-                </td>
-              </tr>
-              <tr>
-                <td>强调</td>
-                <td><code>**加粗**</code> · <code>*斜体*</code> · <code>~~删除线~~</code></td>
-              </tr>
-              <tr>
-                <td>列表</td>
-                <td><code>- 无序项</code> · <code>1. 有序项</code>（可嵌套）</td>
-              </tr>
-              <tr>
-                <td>引用</td>
-                <td><code>&gt; 引用文字</code></td>
-              </tr>
-              <tr>
-                <td>代码</td>
-                <td><code>`行内代码`</code> · 三个反引号包裹代码块</td>
-              </tr>
-              <tr>
-                <td>链接 / 图片</td>
-                <td><code>[文字](https://…)</code> · <code>![说明](图片地址)</code></td>
-              </tr>
-              <tr>
-                <td>表格 / 分割线</td>
-                <td>GFM 表格 · <code>---</code></td>
-              </tr>
-            </tbody>
-          </table>
+    <el-tabs v-model="settingsTab" class="settings-tabs">
+      <el-tab-pane label="编辑与阅读" name="edit">
+        <el-card class="settings-card">
+          <template #header>基础</template>
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Markdown 编辑与预览</span>
+              <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
+            </div>
+            <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
+          </div>
+          <div class="settings-divider" />
+          <el-collapse v-if="appSettings.markdown" class="settings-collapse">
+            <el-collapse-item title="支持哪些 Markdown 格式？" name="md">
+              <table class="md-help">
+                <tbody>
+                  <tr>
+                    <td>标题</td>
+                    <td>
+                      <code>#</code> ~ <code>####</code>（正文建议从
+                      <code>##</code> 开始，避免与记录标题重复）
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>强调</td>
+                    <td><code>**加粗**</code> · <code>*斜体*</code> · <code>~~删除线~~</code></td>
+                  </tr>
+                  <tr>
+                    <td>列表</td>
+                    <td><code>- 无序项</code> · <code>1. 有序项</code>（可嵌套）</td>
+                  </tr>
+                  <tr>
+                    <td>引用</td>
+                    <td><code>&gt; 引用文字</code></td>
+                  </tr>
+                  <tr>
+                    <td>代码</td>
+                    <td><code>`行内代码`</code> · 三个反引号包裹代码块</td>
+                  </tr>
+                  <tr>
+                    <td>链接 / 图片</td>
+                    <td><code>[文字](https://…)</code> · <code>![说明](图片地址)</code></td>
+                  </tr>
+                  <tr>
+                    <td>表格 / 分割线</td>
+                    <td>GFM 表格 · <code>---</code></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="settings-tip">
+                渲染使用 marked（GFM + 自动换行）+ DOMPurify 消毒：内嵌 HTML
+                会被安全过滤，不支持脚本与事件属性。
+              </p>
+            </el-collapse-item>
+          </el-collapse>
+        </el-card>
+
+        <el-card v-if="appSettings.markdown" class="settings-card">
+          <template #header>Markdown 标签</template>
+          <div class="settings-form">
+            <p class="settings-tip">
+              关闭某项后，预览与阅读页不再渲染该标签（已写的内容不受影响，重新开启即可恢复）。
+            </p>
+            <div class="md-tags">
+              <div
+                v-for="item in mdFeatures"
+                :key="item.key"
+                class="md-tags__item"
+                :class="{ 'is-off': !appSettings.mdTags[item.key] }"
+              >
+                <el-switch
+                  :model-value="appSettings.mdTags[item.key]"
+                  size="small"
+                  @change="(value) => setMdTag(item.key, value)"
+                />
+                <span class="md-tags__label">{{ item.label }}</span>
+              </div>
+            </div>
+            <div class="settings-actions">
+              <el-button size="small" @click="setAllMdTags(true)">全部开启</el-button>
+              <el-button size="small" @click="setAllMdTags(false)">全部关闭</el-button>
+              <span class="settings-status">仅影响显示，不修改已保存的内容</span>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card class="settings-card">
+          <template #header>写记录模板</template>
           <p class="settings-tip">
-            渲染使用 marked（GFM + 自动换行）+ DOMPurify 消毒：内嵌 HTML
-            会被安全过滤，不支持脚本与事件属性。
+            编辑页点「模板」按钮即可把这段内容插入正文；清空后该按钮会禁用。模板保存在本机浏览器，支持
+            Markdown。
           </p>
-        </el-collapse-item>
-      </el-collapse>
-    </el-card>
-
-    <el-card class="settings-card">
-      <template #header>Markdown 标签</template>
-      <div class="settings-form">
-        <p class="settings-tip">
-          关闭某项后，预览与阅读页不再渲染该标签（已写的内容不受影响，重新开启即可恢复）。
-        </p>
-        <div class="md-tags">
-          <div
-            v-for="item in mdFeatures"
-            :key="item.key"
-            class="md-tags__item"
-            :class="{ 'is-off': !appSettings.mdTags[item.key] }"
-          >
-            <el-switch
-              :model-value="appSettings.mdTags[item.key]"
-              size="small"
-              @change="(value) => setMdTag(item.key, value)"
-            />
-            <span class="md-tags__label">{{ item.label }}</span>
+          <el-input v-model="templateDraft" type="textarea" :rows="8" class="template-input" />
+          <div class="settings-actions">
+            <el-button size="small" type="primary" @click="saveTemplateHandler">保存</el-button>
+            <el-button size="small" @click="resetTemplateHandler">恢复默认</el-button>
+            <span class="settings-status">
+              {{ templateDraft.trim() ? '当前已启用' : '当前已停用（空模板）' }}
+            </span>
           </div>
-        </div>
-        <div class="settings-actions">
-          <el-button size="small" @click="setAllMdTags(true)">全部开启</el-button>
-          <el-button size="small" @click="setAllMdTags(false)">全部关闭</el-button>
-          <span class="settings-status">仅影响显示，不修改已保存的内容</span>
-        </div>
-      </div>
-    </el-card>
+        </el-card>
+      </el-tab-pane>
 
-    <el-card class="settings-card">
-      <template #header>写记录模板</template>
-      <p class="settings-tip">
-        编辑页点「模板」按钮即可把这段内容插入正文；清空后该按钮会禁用。模板保存在本机浏览器，支持
-        Markdown。
-      </p>
-      <el-input v-model="templateDraft" type="textarea" :rows="8" class="template-input" />
-      <div class="settings-actions">
-        <el-button size="small" type="primary" @click="saveTemplateHandler">保存</el-button>
-        <el-button size="small" @click="resetTemplateHandler">恢复默认</el-button>
-        <span class="settings-status">
-          {{ templateDraft.trim() ? '当前已启用' : '当前已停用（空模板）' }}
-        </span>
-      </div>
-    </el-card>
-
-    <el-card class="settings-card">
-      <template #header>AI 模型</template>
-      <div class="settings-form">
-        <div class="settings-field">
-          <label class="settings-field__label">接口地址</label>
-          <el-input
-            v-model="aiForm.baseUrl"
-            size="small"
-            placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
-          />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">API Key</label>
-          <el-input
-            v-model="aiForm.apiKey"
-            size="small"
-            type="password"
-            show-password
-            :placeholder="aiConfig.apiKeyConfigured ? '已保存，留空则不修改' : '输入你的 API Key'"
-          />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">模型名称</label>
-          <el-input v-model="aiForm.model" size="small" placeholder="qwen-plus" />
-        </div>
-        <div class="settings-actions">
-          <el-button size="small" type="primary" :loading="aiSaving" @click="saveAiConfigHandler">
-            保存
-          </el-button>
-          <el-button size="small" :loading="aiTesting" @click="testAiConnection">
-            测试连接
-          </el-button>
-          <span class="settings-status">
-            {{ aiConfig.apiKeyConfigured ? '已接入模型' : '未配置，AI 功能使用规则降级' }}
-          </span>
-        </div>
-      </div>
-    </el-card>
-
-    <el-card class="settings-card">
-      <template #header>AI 提示词</template>
-      <div class="settings-form">
-        <p class="settings-tip">
-          自定义每个 AI
-          功能发给模型的指令；留空则使用默认提示词。保存后立即生效，只影响之后生成的内容。
-        </p>
-        <div v-for="item in promptItems" :key="item.key" class="settings-field">
-          <div class="settings-field__head">
-            <label class="settings-field__label">{{ item.label }}</label>
-            <el-button size="small" link type="primary" @click="restorePrompt(item.key)">
-              恢复默认
-            </el-button>
+      <el-tab-pane label="AI" name="ai">
+        <el-card class="settings-card">
+          <template #header>AI 模型</template>
+          <div class="settings-form">
+            <div class="settings-field">
+              <label class="settings-field__label">接口地址</label>
+              <el-input
+                v-model="aiForm.baseUrl"
+                size="small"
+                placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
+              />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">API Key</label>
+              <el-input
+                v-model="aiForm.apiKey"
+                size="small"
+                type="password"
+                show-password
+                :placeholder="
+                  aiConfig.apiKeyConfigured ? '已保存，留空则不修改' : '输入你的 API Key'
+                "
+              />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">模型名称</label>
+              <el-input v-model="aiForm.model" size="small" placeholder="qwen-plus" />
+            </div>
+            <div class="settings-actions">
+              <el-button
+                size="small"
+                type="primary"
+                :loading="aiSaving"
+                @click="saveAiConfigHandler"
+              >
+                保存
+              </el-button>
+              <el-button size="small" :loading="aiTesting" @click="testAiConnection">
+                测试连接
+              </el-button>
+              <span class="settings-status">
+                {{ aiConfig.apiKeyConfigured ? '已接入模型' : '未配置，AI 功能使用规则降级' }}
+              </span>
+            </div>
           </div>
-          <el-input
-            v-model="promptDraft[item.key]"
-            type="textarea"
-            :rows="3"
-            :placeholder="promptDefaults[item.key]"
-          />
-        </div>
-        <div class="settings-actions">
-          <el-button
-            size="small"
-            type="primary"
-            :loading="promptSaving"
-            @click="savePromptsHandler"
-          >
-            保存
-          </el-button>
-          <span class="settings-status">未保存时，编辑页与日历仍沿用旧提示词</span>
-        </div>
-      </div>
-    </el-card>
+        </el-card>
 
-    <el-card class="settings-card">
-      <template #header>图片存储</template>
-      <div class="settings-form">
-        <p class="settings-tip">
-          支持任意 S3 兼容存储。缤纷云示例：Endpoint https://s3.bitiful.net，Region cn-east-1。
-        </p>
-        <div class="settings-field">
-          <label class="settings-field__label">Endpoint</label>
-          <el-input
-            v-model="storageForm.endpoint"
-            size="small"
-            placeholder="https://s3.bitiful.net"
-          />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">Region</label>
-          <el-input v-model="storageForm.region" size="small" placeholder="cn-east-1" />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">Bucket</label>
-          <el-input v-model="storageForm.bucket" size="small" placeholder="存储桶名称" />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">AccessKey</label>
-          <el-input
-            v-model="storageForm.accessKeyId"
-            size="small"
-            :placeholder="
-              storageConfig.accessKeyConfigured ? '已保存，留空则不修改' : 'Access Key ID'
-            "
-          />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">SecretKey</label>
-          <el-input
-            v-model="storageForm.secretAccessKey"
-            size="small"
-            type="password"
-            show-password
-            :placeholder="
-              storageConfig.secretKeyConfigured ? '已保存，留空则不修改' : 'Secret Access Key'
-            "
-          />
-        </div>
-        <div class="settings-field">
-          <label class="settings-field__label">公开访问域名</label>
-          <el-input
-            v-model="storageForm.publicBaseUrl"
-            size="small"
-            placeholder="留空则自动用 https://<bucket>.<Endpoint 主机>"
-          />
-        </div>
-        <div class="settings-actions">
-          <el-button
-            size="small"
-            type="primary"
-            :loading="storageSaving"
-            @click="saveStorageConfigHandler"
-          >
-            保存
-          </el-button>
-          <el-button size="small" :loading="storageTesting" @click="testStorageConnection">
-            测试连接
-          </el-button>
-          <span class="settings-status">
-            {{ storageConfig.configured ? '已接入对象存储' : '未配置' }}
-          </span>
-        </div>
-      </div>
-    </el-card>
+        <el-card class="settings-card">
+          <template #header>AI 提示词</template>
+          <div class="settings-form">
+            <p class="settings-tip">
+              自定义每个 AI
+              功能发给模型的指令；留空则使用默认提示词。保存后立即生效，只影响之后生成的内容。
+            </p>
+            <div v-for="item in promptItems" :key="item.key" class="settings-field">
+              <div class="settings-field__head">
+                <label class="settings-field__label">{{ item.label }}</label>
+                <el-button size="small" link type="primary" @click="restorePrompt(item.key)">
+                  恢复默认
+                </el-button>
+              </div>
+              <el-input
+                v-model="promptDraft[item.key]"
+                type="textarea"
+                :rows="3"
+                :placeholder="promptDefaults[item.key]"
+              />
+            </div>
+            <div class="settings-actions">
+              <el-button
+                size="small"
+                type="primary"
+                :loading="promptSaving"
+                @click="savePromptsHandler"
+              >
+                保存
+              </el-button>
+              <span class="settings-status">未保存时，编辑页与日历仍沿用旧提示词</span>
+            </div>
+          </div>
+        </el-card>
+      </el-tab-pane>
 
-    <el-card class="settings-card">
-      <template #header>云备份</template>
-      <div class="settings-form">
-        <p class="settings-tip">
-          把全部记录与周报月报打包成 JSON，传到图片存储的
-          <code>backups/</code>
-          目录：保存后 5 分钟内合并备份一次，另每天一次；只是云端副本，不影响本地数据。
-        </p>
-        <div class="backup-meta">
-          <span v-if="!backup.configured">未配置图片存储，无法备份</span>
-          <span v-else-if="!backup.at">还没有备份过</span>
-          <template v-else>
-            <span>最近备份 {{ backupTime }}</span>
-            <span>· {{ backup.records }} 条记录 / {{ backup.reports }} 份报告</span>
-            <span v-if="backup.error" class="backup-error">· 上次失败：{{ backup.error }}</span>
-          </template>
-        </div>
-        <div class="settings-actions">
-          <el-button
-            size="small"
-            type="primary"
-            :loading="backupLoading"
-            :disabled="!backup.configured"
-            @click="runBackupHandler"
-          >
-            立即备份
-          </el-button>
-          <a
-            v-if="backup.latestUrl"
-            class="backup-link"
-            :href="backup.latestUrl"
-            target="_blank"
-            rel="noreferrer"
-          >
-            查看最新备份
-          </a>
-        </div>
-      </div>
-    </el-card>
+      <el-tab-pane label="存储与备份" name="storage">
+        <el-card class="settings-card">
+          <template #header>图片存储</template>
+          <div class="settings-form">
+            <p class="settings-tip">
+              支持任意 S3 兼容存储。缤纷云示例：Endpoint https://s3.bitiful.net，Region cn-east-1。
+            </p>
+            <div class="settings-field">
+              <label class="settings-field__label">Endpoint</label>
+              <el-input
+                v-model="storageForm.endpoint"
+                size="small"
+                placeholder="https://s3.bitiful.net"
+              />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">Region</label>
+              <el-input v-model="storageForm.region" size="small" placeholder="cn-east-1" />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">Bucket</label>
+              <el-input v-model="storageForm.bucket" size="small" placeholder="存储桶名称" />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">AccessKey</label>
+              <el-input
+                v-model="storageForm.accessKeyId"
+                size="small"
+                :placeholder="
+                  storageConfig.accessKeyConfigured ? '已保存，留空则不修改' : 'Access Key ID'
+                "
+              />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">SecretKey</label>
+              <el-input
+                v-model="storageForm.secretAccessKey"
+                size="small"
+                type="password"
+                show-password
+                :placeholder="
+                  storageConfig.secretKeyConfigured ? '已保存，留空则不修改' : 'Secret Access Key'
+                "
+              />
+            </div>
+            <div class="settings-field">
+              <label class="settings-field__label">公开访问域名</label>
+              <el-input
+                v-model="storageForm.publicBaseUrl"
+                size="small"
+                placeholder="留空则自动用 https://<bucket>.<Endpoint 主机>"
+              />
+            </div>
+            <div class="settings-actions">
+              <el-button
+                size="small"
+                type="primary"
+                :loading="storageSaving"
+                @click="saveStorageConfigHandler"
+              >
+                保存
+              </el-button>
+              <el-button size="small" :loading="storageTesting" @click="testStorageConnection">
+                测试连接
+              </el-button>
+              <span class="settings-status">
+                {{ storageConfig.configured ? '已接入对象存储' : '未配置' }}
+              </span>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card class="settings-card">
+          <template #header>云备份</template>
+          <div class="settings-form">
+            <p class="settings-tip">
+              把全部记录与周报月报打包成 JSON，传到图片存储的
+              <code>backups/</code>
+              目录：保存后 5 分钟内合并备份一次，另每天一次；只是云端副本，不影响本地数据。
+            </p>
+            <div class="backup-meta">
+              <span v-if="!backup.configured">未配置图片存储，无法备份</span>
+              <span v-else-if="!backup.at">还没有备份过</span>
+              <template v-else>
+                <span>最近备份 {{ backupTime }}</span>
+                <span>· {{ backup.records }} 条记录 / {{ backup.reports }} 份报告</span>
+                <span v-if="backup.error" class="backup-error">· 上次失败：{{ backup.error }}</span>
+              </template>
+            </div>
+            <div class="settings-actions">
+              <el-button
+                size="small"
+                type="primary"
+                :loading="backupLoading"
+                :disabled="!backup.configured"
+                @click="runBackupHandler"
+              >
+                立即备份
+              </el-button>
+              <a
+                v-if="backup.latestUrl"
+                class="backup-link"
+                :href="backup.latestUrl"
+                target="_blank"
+                rel="noreferrer"
+              >
+                查看最新备份
+              </a>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card class="settings-card">
+          <template #header>数据备份</template>
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>导出 / 导入 JSON</span>
+              <small>导出全部记录为 JSON，或从 JSON 文件导入（云端备份文件也可直接导入）</small>
+            </div>
+            <div class="settings-data-actions">
+              <el-button size="small" @click="handleExport">导出 JSON</el-button>
+              <el-button size="small" @click="triggerImport">导入 JSON</el-button>
+            </div>
+          </div>
+        </el-card>
+      </el-tab-pane>
+    </el-tabs>
 
     <el-dialog v-model="importDialog.visible" title="导入记录" width="420px" align-center>
       <p class="import-text">
@@ -352,6 +370,7 @@ import {
 import { fetchAiPrompts, saveAiPrompts } from '../store/server'
 
 const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
+const settingsTab = ref('edit')
 const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
 const templateDraft = ref(appSettings.template)
 const mdFeatures = MD_FEATURES
@@ -640,6 +659,14 @@ async function testStorageConnection() {
 .settings-card {
   margin-bottom: 16px;
   border-radius: 12px;
+}
+
+.settings-tabs {
+  margin-top: 4px;
+}
+
+.settings-tabs :deep(.el-tabs__header) {
+  margin-bottom: 16px;
 }
 
 .settings-row {

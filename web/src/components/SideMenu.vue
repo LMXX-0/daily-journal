@@ -10,7 +10,12 @@
 
     <el-menu class="side-menu__nav" :default-active="active" router @select="onSelect">
       <el-menu-item-group v-for="group in menuGroups" :key="group.title" :title="group.title">
-        <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
+        <el-menu-item
+          v-for="item in group.items"
+          :key="item.path"
+          :index="item.path"
+          :class="{ 'side-menu__item--danger': item.danger }"
+        >
           <el-icon class="side-menu__icon"><component :is="item.icon" /></el-icon>
           <span>{{ item.title }}</span>
         </el-menu-item>
@@ -111,5 +116,14 @@ function onSelect() {
 
 .side-menu :deep(.el-menu-item.is-active) {
   font-weight: 600;
+}
+
+.side-menu :deep(.el-menu-item.is-active.side-menu__item--danger),
+.side-menu :deep(.el-menu-item.is-active.side-menu__item--danger .el-icon) {
+  color: var(--el-color-danger);
+}
+
+.side-menu :deep(.el-menu-item.side-menu__item--danger:not(.is-active):hover) {
+  color: var(--el-color-danger);
 }
 </style>

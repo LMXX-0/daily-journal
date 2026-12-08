@@ -28,7 +28,6 @@ export const menuGroups = [
     items: [
       { title: '全部记录', path: '/all', icon: List },
       { title: '日历视图', path: '/calendar', icon: Clock },
-      { title: '最近删除', path: '/all?trash=1', icon: Delete },
       { title: '标签', path: '/tags', icon: PriceTag },
     ],
   },
@@ -42,6 +41,10 @@ export const menuGroups = [
       { title: '设置', path: '/settings', icon: Setting },
       { title: '关于', path: '/about', icon: InfoFilled },
     ],
+  },
+  {
+    title: '回收站',
+    items: [{ title: '最近删除', path: '/all?trash=1', icon: Delete, danger: true }],
   },
 ]
 
