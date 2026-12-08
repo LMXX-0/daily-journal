@@ -69,6 +69,22 @@
     </el-card>
 
     <el-card class="settings-card">
+      <template #header>写记录模板</template>
+      <p class="settings-tip">
+        编辑页点「模板」按钮即可把这段内容插入正文；清空后该按钮会禁用。模板保存在本机浏览器，支持
+        Markdown。
+      </p>
+      <el-input v-model="templateDraft" type="textarea" :rows="8" class="template-input" />
+      <div class="settings-actions">
+        <el-button size="small" type="primary" @click="saveTemplateHandler">保存</el-button>
+        <el-button size="small" @click="resetTemplateHandler">恢复默认</el-button>
+        <span class="settings-status">
+          {{ templateDraft.trim() ? '当前已启用' : '当前已停用（空模板）' }}
+        </span>
+      </div>
+    </el-card>
+
+    <el-card class="settings-card">
       <template #header>AI 模型</template>
       <div class="settings-form">
         <div class="settings-field">
@@ -209,7 +225,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { runSync } from '../store/sync'
-import { appSettings, setMarkdownEnabled } from '../store/settings'
+import { appSettings, resetTemplate, setMarkdownEnabled, setTemplate } from '../store/settings'
 import { applyImport, exportRecordsFile, previewImportText, readImportText } from '../store/backup'
 import {
   fetchAiConfig,
@@ -222,6 +238,20 @@ import {
 
 const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
 const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
+const templateDraft = ref(appSettings.template)
+
+function saveTemplateHandler() {
+  setTemplate(templateDraft.value)
+  ElMessage.success(
+    templateDraft.value.trim() ? '模板已保存' : '模板已清空，编辑页「模板」按钮将禁用'
+  )
+}
+
+function resetTemplateHandler() {
+  resetTemplate()
+  templateDraft.value = appSettings.template
+  ElMessage.success('已恢复默认模板')
+}
 const aiSaving = ref(false)
 const aiTesting = ref(false)
 
@@ -522,5 +552,14 @@ async function testStorageConnection() {
   border-radius: 4px;
   background: var(--page-hover);
   font-size: 12px;
+}
+
+.template-input {
+  width: 100%;
+}
+
+.template-input :deep(.el-textarea__inner) {
+  font-family: inherit;
+  line-height: 1.6;
 }
 </style>

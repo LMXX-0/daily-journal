@@ -57,7 +57,14 @@
               <el-button
                 size="small"
                 :type="templateActive ? 'primary' : 'default'"
-                :title="templateActive ? '取消模板' : '插入每日三问模板'"
+                :disabled="!appSettings.template.trim()"
+                :title="
+                  !appSettings.template.trim()
+                    ? '未设置模板（可在「设置 → 写记录模板」中配置）'
+                    : templateActive
+                      ? '取消模板'
+                      : '插入模板'
+                "
                 @click="toggleTemplate"
               >
                 模板
@@ -263,18 +270,18 @@ async function aiTags() {
   }
 }
 
-const templateActive = computed(() => hasTemplate(form.content))
+const templateActive = computed(() => hasTemplate(form.content, appSettings.template))
 
 function toggleTemplate() {
   if (templateActive.value) {
-    form.content = stripTemplate(form.content)
+    form.content = stripTemplate(form.content, appSettings.template)
     if (appSettings.markdown) contentMode.value = 'edit'
-    ElMessage.success('已取消「每日三问」模板')
+    ElMessage.success('已取消模板')
     return
   }
-  form.content = applyTemplate(form.content)
+  form.content = applyTemplate(form.content, appSettings.template)
   if (appSettings.markdown) contentMode.value = 'edit'
-  ElMessage.success('已插入「每日三问」模板')
+  ElMessage.success('已插入模板')
 }
 
 function triggerImage() {
