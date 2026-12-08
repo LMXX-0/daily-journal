@@ -3,11 +3,19 @@
     <el-card class="calendar-card" shadow="never">
       <div class="calendar-head">
         <div class="month-nav">
-          <el-button circle aria-label="上个月" @click="prevMonth">‹</el-button>
-          <span class="month-title">{{ year }} 年 {{ month + 1 }} 月</span>
-          <el-button circle aria-label="下个月" @click="nextMonth">›</el-button>
+          <el-button circle :aria-label="viewMode === 'month' ? '上个月' : '上一周'" @click="prev"
+            >‹</el-button
+          >
+          <span class="month-title">{{ title }}</span>
+          <el-button circle :aria-label="viewMode === 'month' ? '下个月' : '下一周'" @click="next"
+            >›</el-button
+          >
         </div>
         <div class="calendar-actions">
+          <el-radio-group v-model="viewMode" size="small">
+            <el-radio-button value="month">月</el-radio-button>
+            <el-radio-button value="week">周</el-radio-button>
+          </el-radio-group>
           <el-button @click="goToday">今天</el-button>
           <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
         </div>
@@ -18,7 +26,7 @@
           >总记录 <strong>{{ records.length }}</strong> 条</span
         >
         <span
-          >本月 <strong>{{ monthCount }}</strong> 条</span
+          >{{ rangeLabel }} <strong>{{ rangeCount }}</strong> 条</span
         >
         <span
           >连续记录 <strong>{{ streak }}</strong> 天</span
@@ -29,7 +37,7 @@
         <span v-for="weekday in weekdays" :key="weekday">{{ weekday }}</span>
       </div>
 
-      <div class="day-grid">
+      <div class="day-grid" :class="{ 'is-week': viewMode === 'week' }">
         <button
           v-for="(cell, index) in cells"
           :key="index"
@@ -39,12 +47,19 @@
             'is-blank': !cell,
             'is-today': cell && cell.date === today,
             'has-record': cell && recordByDate.has(cell.date),
+            'is-week': viewMode === 'week',
           }"
           :disabled="!cell"
           @click="onDayClick(cell)"
         >
           <span v-if="cell" class="day-number">{{ cell.day }}</span>
           <span v-if="cell && recordByDate.has(cell.date)" class="day-dot" />
+          <span
+            v-if="viewMode === 'week' && cell && recordByDate.get(cell.date)"
+            class="week-title"
+          >
+            {{ recordByDate.get(cell.date).title || '（无标题）' }}
+          </span>
         </button>
       </div>
 
@@ -65,9 +80,12 @@ const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 const today = todayString()
 
 const now = new Date()
-const year = ref(now.getFullYear())
-const month = ref(now.getMonth()) // 0-11
+const viewMode = ref('month')
+const cursor = ref(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 const records = ref([])
+
+const year = computed(() => cursor.value.getFullYear())
+const month = computed(() => cursor.value.getMonth())
 
 function load() {
   records.value = listRecords()
@@ -91,7 +109,21 @@ const recordByDate = computed(() => {
   return map
 })
 
-const cells = computed(() => {
+function startOfWeek(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay())
+}
+
+const weekCells = computed(() => {
+  const start = startOfWeek(cursor.value)
+  const list = []
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+    list.push({ day: d.getDate(), date: formatDate(d) })
+  }
+  return list
+})
+
+const monthCells = computed(() => {
   const first = new Date(year.value, month.value, 1)
   const startWeekday = first.getDay()
   const daysInMonth = new Date(year.value, month.value + 1, 0).getDate()
@@ -104,47 +136,65 @@ const cells = computed(() => {
   return list
 })
 
-const monthCount = computed(() => {
-  const prefix = `${year.value}-${String(month.value + 1).padStart(2, '0')}`
-  return records.value.filter((record) => record.date.startsWith(prefix)).length
+const cells = computed(() => (viewMode.value === 'month' ? monthCells.value : weekCells.value))
+
+const title = computed(() => {
+  if (viewMode.value === 'month') return `${year.value} 年 ${month.value + 1} 月`
+  return `${weekCells.value[0].date} ~ ${weekCells.value[6].date}`
+})
+
+const rangeLabel = computed(() => (viewMode.value === 'month' ? '本月' : '本周'))
+
+const rangeCount = computed(() => {
+  if (viewMode.value === 'month') {
+    const prefix = `${year.value}-${String(month.value + 1).padStart(2, '0')}`
+    return records.value.filter((record) => record.date.startsWith(prefix)).length
+  }
+  const dates = new Set(weekCells.value.map((cell) => cell.date))
+  return records.value.filter((record) => dates.has(record.date)).length
 })
 
 // 从今天（若今天未记录则从昨天）向前数连续有记录的天数
 const streak = computed(() => {
   const dates = new Set(records.value.map((record) => record.date))
-  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  if (!dates.has(formatDate(cursor))) {
-    cursor.setDate(cursor.getDate() - 1)
+  const cursorDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (!dates.has(formatDate(cursorDate))) {
+    cursorDate.setDate(cursorDate.getDate() - 1)
   }
   let count = 0
-  while (dates.has(formatDate(cursor))) {
+  while (dates.has(formatDate(cursorDate))) {
     count += 1
-    cursor.setDate(cursor.getDate() - 1)
+    cursorDate.setDate(cursorDate.getDate() - 1)
   }
   return count
 })
 
-function prevMonth() {
-  if (month.value === 0) {
-    month.value = 11
-    year.value -= 1
+function prev() {
+  if (viewMode.value === 'month') {
+    cursor.value = new Date(year.value, month.value - 1, 1)
   } else {
-    month.value -= 1
+    cursor.value = new Date(
+      cursor.value.getFullYear(),
+      cursor.value.getMonth(),
+      cursor.value.getDate() - 7
+    )
   }
 }
 
-function nextMonth() {
-  if (month.value === 11) {
-    month.value = 0
-    year.value += 1
+function next() {
+  if (viewMode.value === 'month') {
+    cursor.value = new Date(year.value, month.value + 1, 1)
   } else {
-    month.value += 1
+    cursor.value = new Date(
+      cursor.value.getFullYear(),
+      cursor.value.getMonth(),
+      cursor.value.getDate() + 7
+    )
   }
 }
 
 function goToday() {
-  year.value = now.getFullYear()
-  month.value = now.getMonth()
+  cursor.value = new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 function onDayClick(cell) {
@@ -187,6 +237,7 @@ function onDayClick(cell) {
 
 .calendar-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
@@ -222,6 +273,10 @@ function onDayClick(cell) {
   gap: 6px;
 }
 
+.day-grid.is-week {
+  gap: 8px;
+}
+
 .day-cell {
   aspect-ratio: 1 / 1;
   border: 1px solid var(--page-border);
@@ -237,6 +292,16 @@ function onDayClick(cell) {
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
+}
+
+.day-cell.is-week {
+  aspect-ratio: auto;
+  min-height: 120px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 8px;
 }
 
 .day-cell:hover:not(:disabled) {
@@ -272,6 +337,23 @@ function onDayClick(cell) {
   background: #409eff;
 }
 
+.day-cell.is-week .day-dot {
+  bottom: auto;
+  top: 8px;
+  right: 8px;
+}
+
+.week-title {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--page-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
 .calendar-hint {
   margin: 14px 0 0;
   color: var(--page-text-secondary);
@@ -292,6 +374,7 @@ function onDayClick(cell) {
   .calendar-actions {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
   }
 
   .calendar-actions .el-button {
@@ -299,9 +382,21 @@ function onDayClick(cell) {
     margin-left: 0;
   }
 
+  .calendar-actions .el-radio-group {
+    flex: 1 1 100%;
+  }
+
   .stats {
     gap: 12px;
     font-size: 13px;
+  }
+
+  .day-cell.is-week {
+    min-height: 92px;
+  }
+
+  .week-title {
+    -webkit-line-clamp: 2;
   }
 }
 </style>

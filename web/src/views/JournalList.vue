@@ -17,6 +17,9 @@
           最近删除<span v-if="trashList.length">({{ trashList.length }})</span>
         </el-button>
         <el-button class="act-desktop" @click="openReport">AI 周报</el-button>
+        <el-button class="act-desktop" @click="toggleSelectMode">
+          {{ selectMode ? '退出选择' : '选择' }}
+        </el-button>
         <el-dropdown class="act-mobile" trigger="click" @command="onMoreCommand">
           <el-button>更多</el-button>
           <template #dropdown>
@@ -26,6 +29,7 @@
                 最近删除{{ trashList.length ? `(${trashList.length})` : '' }}
               </el-dropdown-item>
               <el-dropdown-item command="report">AI 周报 / 月报</el-dropdown-item>
+              <el-dropdown-item command="select">选择记录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -35,6 +39,24 @@
       </div>
     </div>
 
+    <div v-if="selectMode" class="select-bar">
+      <span
+        >已选 <strong>{{ selectedIds.length }}</strong> 条</span
+      >
+      <el-button size="small" @click="selectAllPage">全选本页</el-button>
+      <el-button size="small" @click="clearSelection">清空选择</el-button>
+      <el-button
+        size="small"
+        type="danger"
+        :disabled="selectedIds.length === 0"
+        :loading="batchDeleting"
+        @click="batchDelete"
+      >
+        删除所选
+      </el-button>
+      <el-button size="small" @click="toggleSelectMode">退出选择</el-button>
+    </div>
+
     <el-empty v-if="filteredRecords.length === 0" :description="emptyText" />
 
     <div v-else class="records">
@@ -42,10 +64,19 @@
         v-for="record in displayedRecords"
         :key="record.id"
         class="record-card"
+        :class="{ 'is-selected': isSelected(record.id) }"
         shadow="hover"
+        @click="onCardClick(record)"
       >
         <div class="record-head">
           <div class="record-meta">
+            <el-checkbox
+              v-if="selectMode"
+              :model-value="isSelected(record.id)"
+              class="record-select"
+              @click.stop
+              @change="toggleSelect(record.id)"
+            />
             <span class="record-date">{{ record.date }}</span>
             <el-tag
               v-for="tag in record.tags"
@@ -57,7 +88,7 @@
               {{ tag }}
             </el-tag>
           </div>
-          <div class="record-ops">
+          <div v-if="!selectMode" class="record-ops">
             <el-button link type="primary" @click="edit(record.id)">编辑</el-button>
             <el-button link type="danger" @click="remove(record)">删除</el-button>
           </div>
@@ -157,6 +188,7 @@ import {
   listTrash,
   purgeRecord,
   removeAndSync,
+  removeManyAndSync,
   restoreAndSync,
   upsertAndSync,
 } from '../store/journal'
@@ -177,6 +209,9 @@ const selectedTag = ref('')
 const currentPage = ref(1)
 const records = ref([])
 const syncing = ref(false)
+const selectMode = ref(false)
+const selectedIds = ref([])
+const batchDeleting = ref(false)
 const trashList = ref([])
 const trashDialog = reactive({ visible: false })
 const reportDialog = reactive({
@@ -305,6 +340,64 @@ function openTrash() {
   trashDialog.visible = true
 }
 
+// ---- 多选与批量删除 ----
+function isSelected(id) {
+  return selectedIds.value.includes(id)
+}
+
+function toggleSelect(id) {
+  const list = selectedIds.value
+  const index = list.indexOf(id)
+  if (index >= 0) list.splice(index, 1)
+  else list.push(id)
+}
+
+function toggleSelectMode() {
+  selectMode.value = !selectMode.value
+  if (!selectMode.value) selectedIds.value = []
+}
+
+function selectAllPage() {
+  selectedIds.value = displayedRecords.value.map((record) => record.id)
+}
+
+function clearSelection() {
+  selectedIds.value = []
+}
+
+function onCardClick(record) {
+  if (selectMode.value) toggleSelect(record.id)
+}
+
+async function batchDelete() {
+  const ids = [...selectedIds.value]
+  if (ids.length === 0) return
+  try {
+    await ElMessageBox.confirm(
+      `确定删除选中的 ${ids.length} 条记录吗？可在「最近删除」中恢复。`,
+      '批量删除',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    )
+  } catch (err) {
+    return
+  }
+  batchDeleting.value = true
+  try {
+    const result = await removeManyAndSync(ids)
+    selectedIds.value = []
+    load()
+    ElMessage.success(
+      result.synced === result.total
+        ? `已删除 ${result.removed} 条`
+        : `已删除 ${result.removed} 条（部分未同步，稍后自动重试）`
+    )
+  } catch (err) {
+    ElMessage.error(`删除失败：${err.message}`)
+  } finally {
+    batchDeleting.value = false
+  }
+}
+
 async function restore(item) {
   const result = await restoreAndSync(item.id)
   if (!result.saved) {
@@ -331,6 +424,7 @@ function onMoreCommand(command) {
   if (command === 'sync') manualSync()
   else if (command === 'trash') openTrash()
   else if (command === 'report') openReport()
+  else if (command === 'select') toggleSelectMode()
 }
 
 async function manualSync() {
@@ -447,6 +541,35 @@ watch(currentPage, () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.select-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--page-border);
+  border-radius: 10px;
+  background: var(--page-surface);
+  font-size: 14px;
+}
+
+.select-bar .el-button {
+  margin-left: 0;
+}
+
+.record-select {
+  margin-right: 2px;
+}
+
+.record-card.is-selected {
+  border-color: #409eff;
+}
+
+.record-card {
+  cursor: default;
 }
 
 .record-card {

@@ -86,7 +86,7 @@
     </el-form>
 
     <div class="edit-actions">
-      <el-button @click="$router.push('/')">返回列表</el-button>
+      <el-button @click="$router.push('/all')">返回列表</el-button>
       <el-button type="primary" @click="save">保存</el-button>
     </div>
   </el-card>
@@ -272,7 +272,7 @@ async function save() {
   ElMessage.success(
     result.synced ? '已保存并同步到服务器' : '已保存到本地（服务器不可用，稍后自动同步）'
   )
-  router.push('/')
+  router.push('/all')
 }
 </script>
 

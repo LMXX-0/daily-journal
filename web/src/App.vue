@@ -10,8 +10,14 @@
               <span class="brand__sub">Daily Journal</span>
             </div>
             <nav class="app-nav">
-              <router-link to="/" class="app-nav__item" :class="{ 'is-active': navActive.list }"
-                >记录</router-link
+              <router-link
+                to="/today"
+                class="app-nav__item"
+                :class="{ 'is-active': navActive.today }"
+                >当天</router-link
+              >
+              <router-link to="/all" class="app-nav__item" :class="{ 'is-active': navActive.list }"
+                >全部</router-link
               >
               <router-link
                 to="/calendar"
@@ -378,7 +384,8 @@ async function saveStorageConfigHandler() {
 }
 
 const navActive = computed(() => ({
-  list: route.path === '/' || route.path.startsWith('/edit'),
+  today: route.path.startsWith('/today'),
+  list: route.path.startsWith('/all') || route.path.startsWith('/edit'),
   calendar: route.path.startsWith('/calendar'),
 }))
 

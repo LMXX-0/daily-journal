@@ -12,6 +12,8 @@
 - **AI 总结**：编辑页一键调用大模型生成正文摘要；未配置模型时自动降级为规则摘要。
 - **设置中接入 AI 与图片存储**：网页「设置」里填写自己的 AI 模型（接口地址 / API Key / 模型名）与 S3 兼容存储（缤纷云等），无需改代码或环境变量。
 - **图片上传**：编辑页「插入图片」把图片传到 S3，自动插入 Markdown 图片链接。
+- **视图切换**：顶栏「当天 / 全部 / 日历」，默认进入「当天」；日历支持月视图与周视图。
+- **批量操作**：全部列表可多选记录后批量删除（进「最近删除」，可恢复）。
 
 ## 技术栈
 
@@ -31,13 +33,15 @@ daily-journal/
 │   ├── src/
 │   │   ├── main.js       入口：挂载 Element Plus 与路由
 │   │   ├── App.vue       整体布局
-│   │   ├── router.js     路由：列表页 / 编辑页
+│   │   ├── router.js     路由：当天 / 全部 / 日历 / 编辑
 │   │   ├── store/
 │   │   │   ├── journal.js  本地缓存读写 + 同步/写穿/墓碑（唯一数据入口）
 │   │   │   └── server.js   服务端记录 API 封装
 │   │   ├── views/
-│   │   │   ├── JournalList.vue   列表、搜索、删除、AI 周报
-│   │   │   └── JournalEdit.vue   新建/编辑表单
+│   │   │   ├── TodayView.vue       当天视图（今日记录）
+│   │   │   ├── JournalList.vue     全部列表、搜索、多选删除、AI 周报
+│   │   │   ├── JournalCalendar.vue 日历（月 / 周）
+│   │   │   └── JournalEdit.vue     新建/编辑表单
 │   │   └── style.css     全局基础样式
 │   ├── index.html
 │   ├── vite.config.js    dev 时把 /api 代理到 :3000

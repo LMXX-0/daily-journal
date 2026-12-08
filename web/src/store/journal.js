@@ -356,6 +356,18 @@ export async function removeAndSync(id) {
   }
 }
 
+/** 批量删除并同步（逐条移入最近删除并删除服务端）。 */
+export async function removeManyAndSync(ids) {
+  let removed = 0
+  let synced = 0
+  for (const id of ids) {
+    const result = await removeAndSync(id)
+    if (result.saved) removed += 1
+    if (result.synced) synced += 1
+  }
+  return { removed, synced, total: ids.length }
+}
+
 /** 从「最近删除」恢复并同步。 */
 export async function restoreAndSync(id) {
   let record

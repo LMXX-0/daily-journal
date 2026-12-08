@@ -9,13 +9,28 @@
 }
 
 html.dark {
-  --page-bg: #141414;
-  --page-surface: #1d1e1f;
-  --page-text: #e5eaf3;
-  --page-text-secondary: #a3a6ad;
-  --page-border: #363637;
+  --page-bg: #1b1d21;
+  --page-surface: #25282d;
+  --page-text: #e6e8eb;
+  --page-text-secondary: #a7adb6;
+  --page-border: #3a3f46;
   --page-accent-soft: #1f2d3d;
-  --page-hover: #2b2b2b;
+  --page-hover: #2f333a;
+
+  /* 同步提亮 Element Plus 深色变量，避免卡片与弹窗发黑 */
+  --el-bg-color: #25282d;
+  --el-bg-color-page: #1b1d21;
+  --el-bg-color-overlay: #2a2e34;
+  --el-fill-color-blank: #25282d;
+  --el-fill-color-light: #2f333a;
+  --el-fill-color: #2a2e34;
+  --el-border-color: #3a3f46;
+  --el-border-color-light: #33373d;
+  --el-border-color-lighter: #2e3238;
+  --el-text-color-primary: #e6e8eb;
+  --el-text-color-regular: #c9ced6;
+  --el-text-color-secondary: #a7adb6;
+  --el-text-color-placeholder: #7d848d;
 }
 
 * {
