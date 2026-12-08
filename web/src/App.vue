@@ -37,13 +37,7 @@
             >
               {{ isDark ? '☀️' : '🌙' }}
             </el-button>
-            <el-button
-              class="settings-toggle"
-              circle
-              text
-              title="设置"
-              @click="settingsOpen = true"
-            >
+            <el-button class="settings-toggle" circle text title="设置" @click="openSettings">
               ⚙️
             </el-button>
           </div>
@@ -53,32 +47,246 @@
         <router-view />
       </main>
 
-      <el-dialog v-model="settingsOpen" title="设置" width="360px" align-center>
-        <div class="settings-row">
-          <div class="settings-row__label">
-            <span>Markdown 编辑与预览</span>
-            <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
-          </div>
-          <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
-        </div>
+      <el-dialog v-model="settingsOpen" title="设置" width="480px" align-center>
+        <el-tabs v-model="settingsTab">
+          <el-tab-pane label="基础" name="basic">
+            <div class="settings-row">
+              <div class="settings-row__label">
+                <span>Markdown 编辑与预览</span>
+                <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
+              </div>
+              <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
+            </div>
+          </el-tab-pane>
+
+          <el-tab-pane label="AI 模型" name="ai">
+            <div class="settings-form">
+              <div class="settings-field">
+                <label class="settings-field__label">接口地址</label>
+                <el-input
+                  v-model="aiForm.baseUrl"
+                  size="small"
+                  placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
+                />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">API Key</label>
+                <el-input
+                  v-model="aiForm.apiKey"
+                  size="small"
+                  type="password"
+                  show-password
+                  :placeholder="
+                    aiConfig.apiKeyConfigured ? '已保存，留空则不修改' : '输入你的 API Key'
+                  "
+                />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">模型名称</label>
+                <el-input v-model="aiForm.model" size="small" placeholder="qwen-plus" />
+              </div>
+              <div class="settings-actions">
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="aiSaving"
+                  @click="saveAiConfigHandler"
+                >
+                  保存
+                </el-button>
+                <span class="settings-status">
+                  {{ aiConfig.apiKeyConfigured ? '已接入模型' : '未配置，AI 功能使用规则降级' }}
+                </span>
+              </div>
+            </div>
+          </el-tab-pane>
+
+          <el-tab-pane label="图片存储" name="storage">
+            <div class="settings-form">
+              <p class="settings-tip">
+                支持任意 S3 兼容存储。缤纷云示例：Endpoint https://s3.bitiful.net，Region
+                cn-east-1。
+              </p>
+              <div class="settings-field">
+                <label class="settings-field__label">Endpoint</label>
+                <el-input
+                  v-model="storageForm.endpoint"
+                  size="small"
+                  placeholder="https://s3.bitiful.net"
+                />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">Region</label>
+                <el-input v-model="storageForm.region" size="small" placeholder="cn-east-1" />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">Bucket</label>
+                <el-input v-model="storageForm.bucket" size="small" placeholder="存储桶名称" />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">AccessKey</label>
+                <el-input
+                  v-model="storageForm.accessKeyId"
+                  size="small"
+                  :placeholder="
+                    storageConfig.accessKeyConfigured ? '已保存，留空则不修改' : 'Access Key ID'
+                  "
+                />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">SecretKey</label>
+                <el-input
+                  v-model="storageForm.secretAccessKey"
+                  size="small"
+                  type="password"
+                  show-password
+                  :placeholder="
+                    storageConfig.secretKeyConfigured ? '已保存，留空则不修改' : 'Secret Access Key'
+                  "
+                />
+              </div>
+              <div class="settings-field">
+                <label class="settings-field__label">公开访问域名</label>
+                <el-input
+                  v-model="storageForm.publicBaseUrl"
+                  size="small"
+                  placeholder="可选，如 https://cdn.example.com"
+                />
+              </div>
+              <div class="settings-actions">
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="storageSaving"
+                  @click="saveStorageConfigHandler"
+                >
+                  保存
+                </el-button>
+                <span class="settings-status">
+                  {{ storageConfig.configured ? '已接入对象存储' : '未配置' }}
+                </span>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
       </el-dialog>
     </div>
   </el-config-provider>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
 import { initTheme, isDark, toggleTheme } from './store/theme'
 import { appSettings, initSettings, setMarkdownEnabled } from './store/settings'
+import {
+  fetchAiConfig,
+  fetchStorageConfig,
+  saveAiConfig as saveAiConfigApi,
+  saveStorageConfig as saveStorageConfigApi,
+} from './store/config'
 
 initTheme()
 initSettings()
 
 const settingsOpen = ref(false)
+const settingsTab = ref('basic')
 const route = useRoute()
+
+const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
+const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
+const aiSaving = ref(false)
+
+const storageConfig = ref({
+  endpoint: '',
+  region: '',
+  bucket: '',
+  publicBaseUrl: '',
+  accessKeyConfigured: false,
+  secretKeyConfigured: false,
+  configured: false,
+})
+const storageForm = reactive({
+  endpoint: '',
+  region: '',
+  bucket: '',
+  accessKeyId: '',
+  secretAccessKey: '',
+  publicBaseUrl: '',
+})
+const storageSaving = ref(false)
+
+async function loadSettings() {
+  try {
+    const ai = await fetchAiConfig()
+    aiConfig.value = ai
+    aiForm.baseUrl = ai.baseUrl || ''
+    aiForm.model = ai.model || ''
+    aiForm.apiKey = ''
+  } catch (err) {
+    // 服务器不可用时忽略
+  }
+  try {
+    const s3 = await fetchStorageConfig()
+    storageConfig.value = s3
+    storageForm.endpoint = s3.endpoint || ''
+    storageForm.region = s3.region || ''
+    storageForm.bucket = s3.bucket || ''
+    storageForm.publicBaseUrl = s3.publicBaseUrl || ''
+    storageForm.accessKeyId = ''
+    storageForm.secretAccessKey = ''
+  } catch (err) {
+    // 服务器不可用时忽略
+  }
+}
+
+function openSettings() {
+  settingsOpen.value = true
+  loadSettings()
+}
+
+async function saveAiConfigHandler() {
+  aiSaving.value = true
+  try {
+    const saved = await saveAiConfigApi({
+      baseUrl: aiForm.baseUrl,
+      apiKey: aiForm.apiKey,
+      model: aiForm.model,
+    })
+    aiConfig.value = saved
+    aiForm.apiKey = ''
+    ElMessage.success(saved.apiKeyConfigured ? 'AI 模型已保存' : '已保存（未填写 API Key）')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  } finally {
+    aiSaving.value = false
+  }
+}
+
+async function saveStorageConfigHandler() {
+  storageSaving.value = true
+  try {
+    const saved = await saveStorageConfigApi({
+      endpoint: storageForm.endpoint,
+      region: storageForm.region,
+      bucket: storageForm.bucket,
+      accessKeyId: storageForm.accessKeyId,
+      secretAccessKey: storageForm.secretAccessKey,
+      publicBaseUrl: storageForm.publicBaseUrl,
+    })
+    storageConfig.value = saved
+    storageForm.accessKeyId = ''
+    storageForm.secretAccessKey = ''
+    ElMessage.success(saved.configured ? '图片存储已保存' : '已保存（配置不完整）')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  } finally {
+    storageSaving.value = false
+  }
+}
 
 const navActive = computed(() => ({
   list: route.path === '/' || route.path.startsWith('/edit'),
@@ -241,6 +449,42 @@ onMounted(resync)
 .settings-row__label small {
   color: var(--page-text-secondary);
   font-size: 12px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-field__label {
+  font-size: 13px;
+  color: var(--page-text-secondary);
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.settings-status {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
+.settings-tip {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--page-text-secondary);
+  line-height: 1.6;
 }
 
 .app-main {

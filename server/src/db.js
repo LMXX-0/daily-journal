@@ -18,7 +18,7 @@ function getDbName() {
   return process.env.DB_NAME || 'daily_journal'
 }
 
-const TABLE_SQL = `
+const RECORD_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS journal_record (
   id VARCHAR(64) NOT NULL,
   date CHAR(10) NOT NULL,
@@ -30,6 +30,15 @@ CREATE TABLE IF NOT EXISTS journal_record (
   PRIMARY KEY (id),
   KEY idx_date (date),
   KEY idx_updated_at (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+`
+
+const SETTING_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS app_setting (
+  k VARCHAR(64) NOT NULL,
+  v MEDIUMTEXT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  PRIMARY KEY (k)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 `
 
@@ -48,7 +57,8 @@ export async function initDb() {
   }
 
   pool = mysql.createPool({ ...base, database: dbName })
-  await pool.query(TABLE_SQL)
+  await pool.query(RECORD_TABLE_SQL)
+  await pool.query(SETTING_TABLE_SQL)
   return pool
 }
 

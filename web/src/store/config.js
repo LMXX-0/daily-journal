@@ -1,0 +1,48 @@
+/**
+ * 应用设置 API（AI 模型 / 图片存储），对应 server/src/index.js 的 /api/settings*。
+ */
+
+async function request(url, options = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.message || `请求失败（HTTP ${res.status}）`)
+    }
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function fetchAiConfig() {
+  return request('/api/settings/ai')
+}
+
+export function saveAiConfig(payload) {
+  return request('/api/settings/ai', { method: 'PUT', body: JSON.stringify(payload) })
+}
+
+export function fetchStorageConfig() {
+  return request('/api/settings/storage')
+}
+
+export function saveStorageConfig(payload) {
+  return request('/api/settings/storage', { method: 'PUT', body: JSON.stringify(payload) })
+}
+
+/** 上传图片到 S3（服务端转发），返回 { key, url } */
+export async function uploadImage(file) {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch('/api/upload', { method: 'POST', body: form })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.message || `上传失败（HTTP ${res.status}）`)
+  return data
+}

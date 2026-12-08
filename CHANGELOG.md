@@ -4,6 +4,13 @@
 
 ## 2026-12-08
 
+### 设置界面接入 AI 模型与 S3 图片存储 · 2026-12-08 10:43
+- 设置弹窗改为三个标签页：基础 / AI 模型 / 图片存储；
+- AI 模型可在页面填写接口地址、API Key、模型名，存 `app_setting` 表，AI 功能优先使用用户配置；
+- 图片存储支持任意 S3 兼容服务（缤纷云示例：Endpoint `https://s3.bitiful.net`、Region `cn-east-1`），编辑页「插入图片」上传并插入 Markdown；
+- 新增 `/api/settings/ai`、`/api/settings/storage`、`/api/upload`；API Key / Secret 只写不读；
+- 新增 `app_setting` 表与 `.env.example` 的 S3 变量。
+
 ### 本地启动脚本（免 .env）+ 端口自检 · 2026-12-08 10:30
 - 新增 `scripts/start-local.ps1`：以环境变量方式启动后端，可不创建 `.env`；
 - 确认 3000 端口空闲（Docker 中运行的是另一个项目，仅暴露 3000/tcp、未映射宿主机）；已用脚本在 3000 验证通过。

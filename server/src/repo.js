@@ -121,3 +121,17 @@ export async function removeOne(id) {
   await getPool().query('DELETE FROM journal_record WHERE id = ?', [id])
   return countRecords()
 }
+
+// ---- 应用设置（键值）----
+
+export async function getSetting(key) {
+  const [rows] = await getPool().query('SELECT v FROM app_setting WHERE k = ?', [key])
+  return rows.length ? rows[0].v : null
+}
+
+export async function setSetting(key, value) {
+  await getPool().query(
+    'INSERT INTO app_setting (k, v, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE v=VALUES(v), updated_at=VALUES(updated_at)',
+    [key, value, Date.now()]
+  )
+}

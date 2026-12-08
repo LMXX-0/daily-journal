@@ -55,6 +55,9 @@
             <div class="content-editor__tools">
               <span v-if="appSettings.markdown" class="content-editor__hint">支持 Markdown</span>
               <el-button size="small" @click="insertTemplate">模板</el-button>
+              <el-button size="small" :loading="uploading" @click="triggerImage"
+                >插入图片</el-button
+              >
               <el-button size="small" :loading="tagLoading" @click="aiTags">AI 标签</el-button>
               <el-button size="small" :loading="aiLoading" @click="aiSummarize">AI 总结</el-button>
             </div>
@@ -71,6 +74,13 @@
             <div v-if="renderedContent" v-html="renderedContent" />
             <p v-else class="markdown-preview__empty">（没有内容可预览）</p>
           </div>
+          <input
+            ref="imageInput"
+            type="file"
+            accept="image/*"
+            class="hidden-input"
+            @change="onImageFile"
+          />
         </div>
       </el-form-item>
     </el-form>
@@ -88,6 +98,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { appSettings } from '../store/settings'
+import { uploadImage } from '../store/config'
 import { suggestTags, summarizeContent } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
@@ -99,6 +110,8 @@ const recordId = computed(() => route.params.id || null)
 const tagInput = ref('')
 const aiLoading = ref(false)
 const tagLoading = ref(false)
+const uploading = ref(false)
+const imageInput = ref(null)
 
 const form = reactive({
   id: recordId.value,
@@ -216,6 +229,32 @@ function insertTemplate() {
   ElMessage.success('已插入「每日三问」模板')
 }
 
+function triggerImage() {
+  imageInput.value?.click()
+}
+
+async function onImageFile(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    ElMessage.warning('请选择图片文件')
+    return
+  }
+  uploading.value = true
+  try {
+    const result = await uploadImage(file)
+    const alt = file.name.replace(/\.[^.]+$/, '')
+    form.content = `${form.content.trimEnd()}\n\n![${alt}](${result.url})\n`
+    if (appSettings.markdown) contentMode.value = 'preview'
+    ElMessage.success('图片已上传并插入')
+  } catch (err) {
+    ElMessage.error(err.message || '上传失败，请先在设置中配置图片存储')
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function save() {
   if (!form.date) {
     ElMessage.warning('请先选择日期')
@@ -273,6 +312,10 @@ async function save() {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.hidden-input {
+  display: none;
 }
 
 .markdown-preview {

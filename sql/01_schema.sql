@@ -28,3 +28,15 @@ CREATE TABLE `journal_record` (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci
   COMMENT='每日记录表';
+
+DROP TABLE IF EXISTS `app_setting`;
+
+CREATE TABLE `app_setting` (
+  `k`          VARCHAR(64)  NOT NULL              COMMENT '设置键（ai / s3）',
+  `v`          MEDIUMTEXT   NOT NULL              COMMENT '设置值（JSON）',
+  `updated_at` BIGINT       NOT NULL              COMMENT '更新时间（毫秒时间戳）',
+  PRIMARY KEY (`k`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci
+  COMMENT='应用设置表';

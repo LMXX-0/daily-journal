@@ -10,6 +10,8 @@
 - **导出 / 导入**：全部记录导出为 JSON；导入采用合并策略，同 `id` 保留较新版本，不会清空现有数据。
 - **双层存储不丢数据**：记录既写浏览器缓存（离线秒开），又持久化到服务端 MySQL，清缓存 / 换浏览器也能从服务端恢复；个人数据不入 git、不上传 GitHub。
 - **AI 总结**：编辑页一键调用大模型生成正文摘要；未配置模型时自动降级为规则摘要。
+- **设置中接入 AI 与图片存储**：网页「设置」里填写自己的 AI 模型（接口地址 / API Key / 模型名）与 S3 兼容存储（缤纷云等），无需改代码或环境变量。
+- **图片上传**：编辑页「插入图片」把图片传到 S3，自动插入 Markdown 图片链接。
 
 ## 技术栈
 
@@ -17,7 +19,8 @@
 |---|---|
 | 前端 | Vue 3 + Vite + Element Plus + vue-router |
 | 后端 | Node.js 24 + Express 4（静态托管 + 记录 CRUD API + AI 摘要 + `/api/health`、`/api/version`） |
-| 数据库 | MySQL 8（表 `journal_record`，脚本见 `sql/`） |
+| 数据库 | MySQL 8（表 `journal_record` / `app_setting`，脚本见 `sql/`） |
+| 对象存储 | S3 兼容（缤纷云 / MinIO / R2 等），编辑页图片上传 |
 | 缓存 | 浏览器 localStorage（键 `daily-journal:records`） |
 
 ## 目录结构
@@ -121,6 +124,16 @@ npm run test:watch   # 监听模式
 - 右上角状态提示当前同步状态：`已同步 · N 条` / `离线 · 本地缓存`（点击可重新同步）。
 - 仍建议定期在「列表页 → 导出 JSON」做离线备份；换机器时也可用「导入 JSON」恢复。
 - 仓库只含代码与文档；`server/data/` 已加入 `.gitignore`，个人记录数据不会提交到 git。
+
+## 设置（AI 模型 / 图片存储）
+
+网页右上角 ⚙️ → 设置，三个标签页：
+
+- **基础**：Markdown 编辑与预览开关。
+- **AI 模型**：接口地址（OpenAI 兼容，如 `https://dashscope.aliyuncs.com/compatible-mode/v1`）、API Key、模型名。保存后 AI 总结 / 标签 / 周报走你的模型；未配置则规则降级。
+- **图片存储**：S3 兼容对象存储，如缤纷云：Endpoint `https://s3.bitiful.net`、Region `cn-east-1`、Bucket、AccessKey / SecretKey、可选公开访问域名。配置后编辑页「插入图片」即可上传。
+
+配置保存在数据库 `app_setting` 表；API Key / Secret 只写不读，前端仅显示「已配置」。
 
 ## 部署（Docker）
 

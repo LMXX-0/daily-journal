@@ -1,5 +1,6 @@
 import express from 'express'
 import helmet from 'helmet'
+import multer from 'multer'
 import rateLimit from 'express-rate-limit'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,6 +14,15 @@ import {
   removeOne,
   replaceAll,
 } from './repo.js'
+import {
+  getAiConfig,
+  getS3Config,
+  maskAiConfig,
+  maskS3Config,
+  saveAiConfig,
+  saveS3Config,
+} from './config.js'
+import { s3Ready, uploadToS3 } from './storage.js'
 import { generateReport, suggestTags, summarize } from './ai.js'
 import { startBackupSchedule } from './backup.js'
 
@@ -58,6 +68,9 @@ app.use(
 )
 
 app.use(express.json({ limit: '5mb' }))
+
+// 图片上传（内存缓冲，最大 10MB）
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } })
 
 const MAX_RECORDS = 5000
 const MAX_TITLE = 200
@@ -149,7 +162,7 @@ app.post(
       res.status(400).json({ message: '内容为空' })
       return
     }
-    res.json(await summarize(content))
+    res.json(await summarize(content, await getAiConfig()))
   })
 )
 
@@ -162,7 +175,7 @@ app.post(
       res.status(400).json({ message: '内容为空' })
       return
     }
-    res.json(await suggestTags(content))
+    res.json(await suggestTags(content, await getAiConfig()))
   })
 )
 
@@ -178,7 +191,80 @@ app.post(
       return
     }
     const records = await listRecordsBetween(from, to)
-    res.json(await generateReport(records, label))
+    res.json(await generateReport(records, label, await getAiConfig()))
+  })
+)
+
+// ---- 设置：AI 模型 ----
+app.get(
+  '/api/settings/ai',
+  asyncHandler(async (req, res) => {
+    res.json(maskAiConfig(await getAiConfig()))
+  })
+)
+
+app.put(
+  '/api/settings/ai',
+  asyncHandler(async (req, res) => {
+    const body = req.body || {}
+    const saved = await saveAiConfig({
+      baseUrl: body.baseUrl,
+      apiKey: body.apiKey,
+      model: body.model,
+    })
+    res.json(maskAiConfig(saved))
+  })
+)
+
+// ---- 设置：图片存储（S3 兼容）----
+app.get(
+  '/api/settings/storage',
+  asyncHandler(async (req, res) => {
+    res.json(maskS3Config(await getS3Config()))
+  })
+)
+
+app.put(
+  '/api/settings/storage',
+  asyncHandler(async (req, res) => {
+    const body = req.body || {}
+    const saved = await saveS3Config({
+      endpoint: body.endpoint,
+      region: body.region,
+      bucket: body.bucket,
+      accessKeyId: body.accessKeyId,
+      secretAccessKey: body.secretAccessKey,
+      publicBaseUrl: body.publicBaseUrl,
+    })
+    res.json(maskS3Config(saved))
+  })
+)
+
+// ---- 图片上传到 S3 兼容对象存储 ----
+app.post(
+  '/api/upload',
+  upload.single('file'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      res.status(400).json({ message: '没有收到文件' })
+      return
+    }
+    const cfg = await getS3Config()
+    if (!s3Ready(cfg)) {
+      res.status(400).json({ message: 'S3 尚未配置，请先在设置中填写' })
+      return
+    }
+    try {
+      const result = await uploadToS3(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        cfg
+      )
+      res.json(result)
+    } catch (err) {
+      res.status(502).json({ message: `上传失败：${err.message}` })
+    }
   })
 )
 
