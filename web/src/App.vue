@@ -10,10 +10,13 @@
               <span class="brand__sub">Daily Journal</span>
             </div>
             <nav class="app-nav">
-              <router-link to="/" class="app-nav__item" exact-active-class="is-active"
+              <router-link to="/" class="app-nav__item" :class="{ 'is-active': navActive.list }"
                 >记录</router-link
               >
-              <router-link to="/calendar" class="app-nav__item" active-class="is-active"
+              <router-link
+                to="/calendar"
+                class="app-nav__item"
+                :class="{ 'is-active': navActive.calendar }"
                 >日历</router-link
               >
             </nav>
@@ -65,6 +68,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
 import { initTheme, isDark, toggleTheme } from './store/theme'
@@ -74,6 +78,12 @@ initTheme()
 initSettings()
 
 const settingsOpen = ref(false)
+const route = useRoute()
+
+const navActive = computed(() => ({
+  list: route.path === '/' || route.path.startsWith('/edit'),
+  calendar: route.path.startsWith('/calendar'),
+}))
 
 const syncText = computed(() => {
   if (syncState.status === 'synced') return '已同步'

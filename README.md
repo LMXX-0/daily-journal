@@ -91,6 +91,22 @@ npm run test:watch   # 监听模式
 - 仍建议定期在「列表页 → 导出 JSON」做离线备份；换机器时也可用「导入 JSON」恢复。
 - 仓库只含代码与文档；`server/data/` 已加入 `.gitignore`，个人记录数据不会提交到 git。
 
+## 部署（Docker）
+
+```powershell
+docker compose up -d --build
+# 访问 http://localhost:3000
+```
+
+- 多阶段构建：`server/Dockerfile` 先构建前端，再由 Node 运行后端静态托管；
+- 数据卷：`./server/data:/app/server/data`，记录持久化在宿主机（不进镜像）。
+
+## 安全与自动备份
+
+- **安全**：helmet 安全响应头 + CSP、`/api/` 限流（300 次/分）、记录字段长度与数量上限校验。
+- **自动备份**：服务端启动时及每 24 小时把 `server/data/journal.json` 复制到 `server/data/backups/`，保留最近 14 份（同样不入 git）。
+- **CI**：`.github/workflows/ci.yml` 在 push / PR 时执行 安装 → lint → 测试 → 构建。
+
 ## 推送到 GitHub
 
 ```powershell
@@ -101,7 +117,7 @@ git push -u origin main
 ## 开发约定
 
 - 组件不直接访问 `localStorage`，所有读写走 `web/src/store/journal.js`；同步走 `syncWithServer()`。
-- 记录结构：`{ id, date: 'YYYY-MM-DD', title, content, mood, tags, createdAt, updatedAt }`。
+- 记录结构：`{ id, date: 'YYYY-MM-DD', title, content, tags, createdAt, updatedAt }`。
 - 同步模型：`GET /api/records` 拉取、`PUT /api/records` 合并写穿、`DELETE /api/records/:id` 删除、`POST /api/records/replace` 全量替换。
 - 前端 Element Plus **按需引入**（`unplugin-vue-components`），新增 `<el-*>` 组件无需手动注册；程序式 `ElMessage` / `ElMessageBox` 的样式在 `main.js` 显式引入。
 - 路由**懒加载**：编辑页组件进入时才加载，首屏只加载列表页所需组件。

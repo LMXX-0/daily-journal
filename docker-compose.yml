@@ -1,0 +1,14 @@
+services:
+  daily-journal:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: daily-journal:latest
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+    volumes:
+      # 记录数据持久化到宿主机（不进镜像）
+      - ./server/data:/app/server/data
+    restart: unless-stopped
