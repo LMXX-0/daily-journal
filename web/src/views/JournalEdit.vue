@@ -66,9 +66,6 @@
                 >插入图片</el-button
               >
               <el-button size="small" :loading="tagLoading" @click="aiTags">AI 标签</el-button>
-              <el-button size="small" :loading="aiLoading" @click="aiSummarize">
-                {{ summaryActive ? '重新总结' : 'AI 总结' }}
-              </el-button>
             </div>
           </div>
           <el-input
@@ -92,6 +89,24 @@
           />
         </div>
       </el-form-item>
+
+      <el-form-item label="AI 小结">
+        <div class="summary-block">
+          <div class="summary-toolbar">
+            <el-button size="small" :loading="aiLoading" @click="aiSummarize">
+              {{ form.summary ? '重新生成' : '生成小结' }}
+            </el-button>
+            <el-button v-if="form.summary" size="small" @click="form.summary = ''">清空</el-button>
+            <span class="summary-hint">小结单独保存、单独展示，不混在正文里</span>
+          </div>
+          <el-input
+            v-model="form.summary"
+            type="textarea"
+            :rows="4"
+            placeholder="点「生成小结」由 AI 生成，也可以自己改写；留空则不保存"
+          />
+        </div>
+      </el-form-item>
     </el-form>
 
     <div class="edit-actions">
@@ -102,23 +117,17 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
+import { syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
 import { uploadImage } from '../store/config'
 import { suggestTags, summarizeContent } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
-import {
-  AI_SUMMARY_HEADING,
-  applyAiSummary,
-  applyTemplate,
-  hasTemplate,
-  stripAiSummary,
-  stripTemplate,
-} from '../utils/draft'
+import { applyTemplate, hasTemplate, stripTemplate } from '../utils/draft'
 
 const route = useRoute()
 const router = useRouter()
@@ -135,6 +144,7 @@ const form = reactive({
   date: todayString(),
   title: '',
   content: '',
+  summary: '',
   tags: [],
 })
 
@@ -144,6 +154,7 @@ if (recordId.value) {
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
+    form.summary = existing.summary || ''
     form.tags = [...existing.tags]
   } else {
     ElMessage.warning('未找到该记录，将作为新记录创建')
@@ -160,17 +171,36 @@ if (recordId.value) {
     form.date = existing.date
     form.title = existing.title
     form.content = existing.content
+    form.summary = existing.summary || ''
     form.tags = [...existing.tags]
   } else {
     form.date = queryDate
   }
 }
 
+// 首次打开时本地缓存可能还没同步完成：记录暂缺则等同步结束后补载，避免误建重复记录
+let pendingRecordId = recordId.value && !getRecord(recordId.value) ? recordId.value : ''
+watch(
+  () => syncState.version,
+  () => {
+    if (!pendingRecordId) return
+    const existing = getRecord(pendingRecordId)
+    if (!existing) return
+    pendingRecordId = ''
+    form.id = existing.id
+    form.date = existing.date
+    form.title = existing.title
+    form.content = existing.content
+    form.summary = existing.summary || ''
+    form.tags = [...existing.tags]
+  }
+)
+
 const contentMode = ref('edit')
 const renderedContent = computed(() => renderMarkdown(form.content))
 const contentPlaceholder = computed(() =>
   appSettings.markdown
-    ? '支持 Markdown：用 # 标题、**加粗**、- 列表、`代码` 等排版……'
+    ? '支持 Markdown：用 ## 小标题、**加粗**、- 列表、`代码` 等；记录标题已单独显示，正文建议从二级标题开始'
     : '今天发生了什么、做了什么、想了些什么……'
 )
 
@@ -187,31 +217,23 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
-const summaryActive = computed(() => form.content.includes(AI_SUMMARY_HEADING))
-
 async function aiSummarize() {
-  const base = stripAiSummary(form.content)
-  if (!base.trim()) {
-    ElMessage.warning('正文为空，无法生成总结')
+  if (!form.content.trim()) {
+    ElMessage.warning('正文为空，无法生成小结')
     return
   }
-  const hadSummary = form.content.includes(AI_SUMMARY_HEADING)
+  const hadSummary = Boolean(form.summary.trim())
   aiLoading.value = true
   try {
-    const result = await summarizeContent(base)
+    const result = await summarizeContent(form.content)
     const summary = String(result.summary || '').trim()
     if (!summary) throw new Error('未返回摘要')
-    form.content = applyAiSummary(base, summary)
-    if (appSettings.markdown) contentMode.value = 'preview'
+    form.summary = summary
     ElMessage.success(
-      result.degraded
-        ? '已生成规则摘要（未配置大模型）'
-        : hadSummary
-          ? 'AI 小结已更新'
-          : 'AI 总结已生成'
+      result.degraded ? '已生成规则小结（未配置大模型）' : hadSummary ? '小结已更新' : '小结已生成'
     )
   } catch (err) {
-    ElMessage.error(`AI 总结失败：${err.message}`)
+    ElMessage.error(`生成小结失败：${err.message}`)
   } finally {
     aiLoading.value = false
   }
@@ -352,6 +374,23 @@ async function save() {
   display: none;
 }
 
+.summary-block {
+  width: 100%;
+}
+
+.summary-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.summary-hint {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
 .markdown-preview {
   min-height: 200px;
   padding: 12px 16px;
@@ -383,15 +422,15 @@ async function save() {
 }
 
 .markdown-preview :deep(h1) {
-  font-size: 22px;
+  font-size: 18px;
 }
 
 .markdown-preview :deep(h2) {
-  font-size: 19px;
+  font-size: 16px;
 }
 
 .markdown-preview :deep(h3) {
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .markdown-preview :deep(p) {

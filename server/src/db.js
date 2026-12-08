@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS journal_record (
   date CHAR(10) NOT NULL,
   title VARCHAR(200) NOT NULL DEFAULT '',
   content MEDIUMTEXT NOT NULL,
+  summary MEDIUMTEXT NULL DEFAULT NULL,
   tags VARCHAR(500) NOT NULL DEFAULT '[]',
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL,
@@ -42,6 +43,16 @@ CREATE TABLE IF NOT EXISTS app_setting (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 `
 
+/** 老库补列：缺列时 ALTER（幂等）。 */
+async function ensureColumn(table, column, definition) {
+  const [rows] = await pool.query(
+    'SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    [table, column]
+  )
+  if (Number(rows[0].n) > 0) return
+  await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`)
+}
+
 /** 初始化数据库：确保库与表存在（幂等），返回连接池。 */
 export async function initDb() {
   const dbName = getDbName()
@@ -59,6 +70,7 @@ export async function initDb() {
   pool = mysql.createPool({ ...base, database: dbName })
   await pool.query(RECORD_TABLE_SQL)
   await pool.query(SETTING_TABLE_SQL)
+  await ensureColumn('journal_record', 'summary', 'MEDIUMTEXT NULL DEFAULT NULL')
   return pool
 }
 

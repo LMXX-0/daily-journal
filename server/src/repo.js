@@ -1,4 +1,4 @@
-import { getPool } from './db.js'
+﻿import { getPool } from './db.js'
 
 function rowToRecord(row) {
   let tags = []
@@ -13,6 +13,7 @@ function rowToRecord(row) {
     date: row.date,
     title: row.title || '',
     content: row.content || '',
+    summary: row.summary || '',
     tags,
     createdAt: Number(row.created_at) || 0,
     updatedAt: Number(row.updated_at) || 0,
@@ -25,6 +26,7 @@ function recordToRow(record) {
     record.date,
     record.title || '',
     record.content || '',
+    record.summary || '',
     JSON.stringify(Array.isArray(record.tags) ? record.tags : []),
     Number(record.createdAt) || Date.now(),
     Number(record.updatedAt) || Date.now(),
@@ -40,12 +42,12 @@ export function sortRecords(records) {
 }
 
 const INSERT_SQL =
-  'INSERT INTO journal_record (id, date, title, content, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
-  'ON DUPLICATE KEY UPDATE date=VALUES(date), title=VALUES(title), content=VALUES(content), tags=VALUES(tags), created_at=VALUES(created_at), updated_at=VALUES(updated_at)'
+  'INSERT INTO journal_record (id, date, title, content, summary, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ' +
+  'ON DUPLICATE KEY UPDATE date=VALUES(date), title=VALUES(title), content=VALUES(content), summary=VALUES(summary), tags=VALUES(tags), created_at=VALUES(created_at), updated_at=VALUES(updated_at)'
 
 export async function listRecords() {
   const [rows] = await getPool().query(
-    'SELECT id, date, title, content, tags, created_at, updated_at FROM journal_record ORDER BY date DESC, updated_at DESC'
+    'SELECT id, date, title, content, summary, tags, created_at, updated_at FROM journal_record ORDER BY date DESC, updated_at DESC'
   )
   return rows.map(rowToRecord)
 }
@@ -53,7 +55,7 @@ export async function listRecords() {
 /** 查询某个日期区间内的记录（含首尾），按日期升序。 */
 export async function listRecordsBetween(from, to) {
   const [rows] = await getPool().query(
-    'SELECT id, date, title, content, tags, created_at, updated_at FROM journal_record WHERE date >= ? AND date <= ? ORDER BY date ASC',
+    'SELECT id, date, title, content, summary, tags, created_at, updated_at FROM journal_record WHERE date >= ? AND date <= ? ORDER BY date ASC',
     [from, to]
   )
   return rows.map(rowToRecord)

@@ -22,6 +22,50 @@
           <el-button size="small" @click="triggerImport">导入 JSON</el-button>
         </div>
       </div>
+      <div class="settings-divider" />
+      <el-collapse class="settings-collapse">
+        <el-collapse-item title="支持哪些 Markdown 格式？" name="md">
+          <table class="md-help">
+            <tbody>
+              <tr>
+                <td>标题</td>
+                <td>
+                  <code>#</code> ~ <code>####</code>（正文建议从
+                  <code>##</code> 开始，避免与记录标题重复）
+                </td>
+              </tr>
+              <tr>
+                <td>强调</td>
+                <td><code>**加粗**</code> · <code>*斜体*</code> · <code>~~删除线~~</code></td>
+              </tr>
+              <tr>
+                <td>列表</td>
+                <td><code>- 无序项</code> · <code>1. 有序项</code>（可嵌套）</td>
+              </tr>
+              <tr>
+                <td>引用</td>
+                <td><code>&gt; 引用文字</code></td>
+              </tr>
+              <tr>
+                <td>代码</td>
+                <td><code>`行内代码`</code> · 三个反引号包裹代码块</td>
+              </tr>
+              <tr>
+                <td>链接 / 图片</td>
+                <td><code>[文字](https://…)</code> · <code>![说明](图片地址)</code></td>
+              </tr>
+              <tr>
+                <td>表格 / 分割线</td>
+                <td>GFM 表格 · <code>---</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="settings-tip">
+            渲染使用 marked（GFM + 自动换行）+ DOMPurify 消毒：内嵌 HTML
+            会被安全过滤，不支持脚本与事件属性。
+          </p>
+        </el-collapse-item>
+      </el-collapse>
     </el-card>
 
     <el-card class="settings-card">
@@ -448,5 +492,35 @@ async function testStorageConnection() {
 
 .hidden-input {
   display: none;
+}
+.settings-collapse {
+  border-top: none;
+  border-bottom: none;
+}
+
+.md-help {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.md-help td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--page-border);
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.md-help td:first-child {
+  width: 110px;
+  color: var(--page-text-secondary);
+  white-space: nowrap;
+}
+
+.md-help code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--page-hover);
+  font-size: 12px;
 }
 </style>

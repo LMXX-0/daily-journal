@@ -85,6 +85,7 @@ function sanitize(records) {
       ...record,
       title: String(record.title ?? '').slice(0, MAX_TITLE),
       content: String(record.content ?? '').slice(0, MAX_CONTENT),
+      summary: String(record.summary ?? '').slice(0, MAX_CONTENT),
     }))
 }
 

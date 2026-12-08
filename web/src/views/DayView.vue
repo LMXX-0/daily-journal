@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="day-page">
     <el-card class="day-card" shadow="never">
       <div class="day-head">
@@ -62,6 +62,18 @@
         <div v-if="appSettings.markdown" class="day-content day-content--md" v-html="rendered" />
         <!-- eslint-enable vue/no-v-html -->
         <p v-else class="day-content">{{ record.content }}</p>
+
+        <div v-if="record.summary" class="day-summary">
+          <div class="day-summary__label">AI 小结</div>
+          <!-- eslint-disable vue/no-v-html -->
+          <div
+            v-if="appSettings.markdown"
+            class="day-summary__body day-summary__body--md"
+            v-html="renderedSummary"
+          />
+          <!-- eslint-enable vue/no-v-html -->
+          <p v-else class="day-summary__body">{{ record.summary }}</p>
+        </div>
       </template>
 
       <el-empty v-else description="这天还没有记录，写点什么吧" />
@@ -112,6 +124,9 @@ const shortDateLabel = computed(() => {
 })
 
 const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
+const renderedSummary = computed(() =>
+  record.value && record.value.summary ? renderMarkdown(record.value.summary) : ''
+)
 
 function load() {
   const param = typeof route.params.date === 'string' ? route.params.date : ''
@@ -389,9 +404,46 @@ html.dark .picker-cell.is-today {
 }
 
 .day-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* AI 小结：独立区块，与正文区分 */
+.day-summary {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--page-hover);
+}
+
+.day-summary__label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--page-text-secondary);
+  letter-spacing: 0.04em;
+}
+
+.day-summary__body {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.day-summary__body--md {
+  white-space: normal;
+  line-height: 1.65;
+}
+
+.day-summary__body--md :deep(p) {
   margin: 0 0 6px;
-  font-size: 20px;
-  line-height: 1.4;
+}
+
+.day-summary__body--md :deep(p:last-child) {
+  margin-bottom: 0;
 }
 
 .day-tags {
@@ -431,11 +483,11 @@ html.dark .picker-cell.is-today {
 }
 
 .day-content--md :deep(h1) {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .day-content--md :deep(h2) {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .day-content--md :deep(h3) {
