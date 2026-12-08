@@ -16,8 +16,6 @@
         <el-button class="act-desktop" @click="openTrash">
           最近删除<span v-if="trashList.length">({{ trashList.length }})</span>
         </el-button>
-        <el-button class="act-desktop" @click="onExport">导出 JSON</el-button>
-        <el-button class="act-desktop" @click="triggerImport">导入 JSON</el-button>
         <el-button class="act-desktop" @click="openReport">AI 周报</el-button>
         <el-dropdown class="act-mobile" trigger="click" @command="onMoreCommand">
           <el-button>更多</el-button>
@@ -27,8 +25,6 @@
               <el-dropdown-item command="trash">
                 最近删除{{ trashList.length ? `(${trashList.length})` : '' }}
               </el-dropdown-item>
-              <el-dropdown-item command="export">导出 JSON</el-dropdown-item>
-              <el-dropdown-item command="import">导入 JSON</el-dropdown-item>
               <el-dropdown-item command="report">AI 周报 / 月报</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -79,23 +75,6 @@
       :total="filteredRecords.length"
       layout="prev, pager, next, total"
     />
-
-    <el-dialog v-model="importDialog.visible" title="导入记录" width="400px" align-center>
-      <p class="import-text">
-        将导入 <strong>{{ importDialog.count }}</strong> 条有效记录<template
-          v-if="importDialog.invalid"
-          >（另有 {{ importDialog.invalid }} 条无效将被跳过）</template
-        >。
-      </p>
-      <p class="import-hint">
-        「合并」保留现有记录，同 ID 取较新版本；「覆盖」清空现有记录后再导入。
-      </p>
-      <template #footer>
-        <el-button @click="importDialog.visible = false">取消</el-button>
-        <el-button @click="doImport('replace')">覆盖导入</el-button>
-        <el-button type="primary" @click="doImport('merge')">合并导入</el-button>
-      </template>
-    </el-dialog>
 
     <el-dialog v-model="trashDialog.visible" title="最近删除" width="480px" align-center>
       <el-empty v-if="trashList.length === 0" description="回收站是空的" :image-size="80" />
@@ -154,14 +133,6 @@
         </el-button>
       </template>
     </el-dialog>
-
-    <input
-      ref="fileInput"
-      type="file"
-      accept=".json,application/json"
-      class="hidden-input"
-      @change="onImportFile"
-    />
   </div>
 </template>
 
@@ -172,16 +143,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import {
   clearTrash,
-  exportJson,
-  importJson,
   listRecords,
   listTrash,
-  previewImport,
   purgeRecord,
   removeAndSync,
   restoreAndSync,
   upsertAndSync,
 } from '../store/journal'
+import { dataVersion } from '../store/backup'
 import { runSync, syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
 import { generateReport } from '../store/server'
@@ -197,9 +166,7 @@ const searchTerm = ref('')
 const selectedTag = ref('')
 const currentPage = ref(1)
 const records = ref([])
-const fileInput = ref(null)
 const syncing = ref(false)
-const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
 const trashList = ref([])
 const trashDialog = reactive({ visible: false })
 const reportDialog = reactive({
@@ -342,8 +309,6 @@ function clearTrashAll() {
 function onMoreCommand(command) {
   if (command === 'sync') manualSync()
   else if (command === 'trash') openTrash()
-  else if (command === 'export') onExport()
-  else if (command === 'import') triggerImport()
   else if (command === 'report') openReport()
 }
 
@@ -418,79 +383,8 @@ async function saveReport() {
   ElMessage.success(result.synced ? '已保存到今日记录' : '已保存到本地（服务器不可用）')
 }
 
-function dateStamp() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-function onExport() {
-  if (records.value.length === 0) {
-    ElMessage.warning('暂无记录可导出')
-    return
-  }
-  const blob = new Blob([exportJson()], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `daily-journal-${dateStamp()}.json`
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
-  ElMessage.success('已导出 JSON')
-}
-
-function triggerImport() {
-  fileInput.value?.click()
-}
-
-function onImportFile(event) {
-  const input = event.target
-  const file = input.files && input.files[0]
-  if (!file) return
-
-  const reader = new FileReader()
-  reader.onload = () => {
-    try {
-      const text = String(reader.result)
-      const preview = previewImport(text)
-      importDialog.text = text
-      importDialog.count = preview.count
-      importDialog.invalid = preview.invalid
-      importDialog.visible = true
-    } catch (err) {
-      ElMessage.error(`导入失败：${err.message}`)
-    } finally {
-      input.value = ''
-    }
-  }
-  reader.onerror = () => {
-    ElMessage.error('读取文件失败')
-    input.value = ''
-  }
-  reader.readAsText(file, 'utf-8')
-}
-
-async function doImport(mode) {
-  importDialog.visible = false
-  try {
-    const result = importJson(importDialog.text, { mode })
-    load()
-    let message = `导入成功：有效 ${result.imported} 条`
-    if (importDialog.invalid) message += `，跳过 ${importDialog.invalid} 条无效`
-    message += `，当前共 ${result.total} 条`
-    try {
-      await runSync()
-      message += '（已同步到服务器）'
-    } catch (err) {
-      message += '（服务器不可用，已存本地，稍后自动同步）'
-    }
-    ElMessage.success(message)
-  } catch (err) {
-    ElMessage.error(`导入失败：${err.message}`)
-  }
-}
+// 设置页导入数据后，列表自动重新加载
+watch(dataVersion, () => load())
 </script>
 
 <style scoped>

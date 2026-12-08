@@ -57,6 +57,17 @@
               </div>
               <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
             </div>
+            <div class="settings-divider" />
+            <div class="settings-row">
+              <div class="settings-row__label">
+                <span>数据备份</span>
+                <small>导出全部记录为 JSON，或从 JSON 文件导入</small>
+              </div>
+              <div class="settings-data-actions">
+                <el-button size="small" @click="handleExport">导出 JSON</el-button>
+                <el-button size="small" @click="triggerImport">导入 JSON</el-button>
+              </div>
+            </div>
           </el-tab-pane>
 
           <el-tab-pane label="AI 模型" name="ai">
@@ -170,6 +181,31 @@
           </el-tab-pane>
         </el-tabs>
       </el-dialog>
+
+      <el-dialog v-model="importDialog.visible" title="导入记录" width="420px" align-center>
+        <p class="import-text">
+          将导入 <strong>{{ importDialog.count }}</strong> 条有效记录<template
+            v-if="importDialog.invalid"
+            >（另有 {{ importDialog.invalid }} 条无效将被跳过）</template
+          >。
+        </p>
+        <p class="import-hint">
+          「合并」保留现有记录，同 ID 取较新版本；「覆盖」清空现有记录后再导入。
+        </p>
+        <template #footer>
+          <el-button @click="importDialog.visible = false">取消</el-button>
+          <el-button @click="doImport('replace')">覆盖导入</el-button>
+          <el-button type="primary" @click="doImport('merge')">合并导入</el-button>
+        </template>
+      </el-dialog>
+
+      <input
+        ref="importInput"
+        type="file"
+        accept=".json,application/json"
+        class="hidden-input"
+        @change="onImportFile"
+      />
     </div>
   </el-config-provider>
 </template>
@@ -182,6 +218,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { runSync, syncState } from './store/sync'
 import { initTheme, isDark, toggleTheme } from './store/theme'
 import { appSettings, initSettings, setMarkdownEnabled } from './store/settings'
+import { applyImport, exportRecordsFile, previewImportText, readImportText } from './store/backup'
 import {
   fetchAiConfig,
   fetchStorageConfig,
@@ -218,6 +255,58 @@ const storageForm = reactive({
   publicBaseUrl: '',
 })
 const storageSaving = ref(false)
+
+const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
+const importInput = ref(null)
+
+function handleExport() {
+  const result = exportRecordsFile()
+  if (!result.ok) {
+    ElMessage.warning('暂无记录可导出')
+    return
+  }
+  ElMessage.success('已导出 JSON')
+}
+
+function triggerImport() {
+  importInput.value?.click()
+}
+
+async function onImportFile(event) {
+  const input = event.target
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const text = await readImportText(file)
+    const preview = previewImportText(text)
+    importDialog.text = text
+    importDialog.count = preview.count
+    importDialog.invalid = preview.invalid
+    importDialog.visible = true
+  } catch (err) {
+    ElMessage.error(`导入失败：${err.message}`)
+  }
+}
+
+async function doImport(mode) {
+  importDialog.visible = false
+  try {
+    const result = applyImport(importDialog.text, mode)
+    let message = `导入成功：有效 ${result.imported} 条`
+    if (importDialog.invalid) message += `，跳过 ${importDialog.invalid} 条无效`
+    message += `，当前共 ${result.total} 条`
+    try {
+      await runSync()
+      message += '（已同步到服务器）'
+    } catch (err) {
+      message += '（服务器不可用，已存本地，稍后自动同步）'
+    }
+    ElMessage.success(message)
+  } catch (err) {
+    ElMessage.error(`导入失败：${err.message}`)
+  }
+}
 
 async function loadSettings() {
   try {
@@ -485,6 +574,34 @@ onMounted(resync)
   font-size: 12px;
   color: var(--page-text-secondary);
   line-height: 1.6;
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--page-border);
+  margin: 14px 0;
+}
+
+.settings-data-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.import-text {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.import-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--page-text-secondary);
+  line-height: 1.6;
+}
+
+.hidden-input {
+  display: none;
 }
 
 .app-main {
