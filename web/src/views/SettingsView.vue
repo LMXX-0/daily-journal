@@ -1,0 +1,452 @@
+<template>
+  <div class="settings-view">
+    <h2 class="page-title">设置</h2>
+
+    <el-card class="settings-card">
+      <template #header>基础</template>
+      <div class="settings-row">
+        <div class="settings-row__label">
+          <span>Markdown 编辑与预览</span>
+          <small>关闭后正文按纯文本处理，不渲染 Markdown</small>
+        </div>
+        <el-switch :model-value="appSettings.markdown" @change="setMarkdownEnabled" />
+      </div>
+      <div class="settings-divider" />
+      <div class="settings-row">
+        <div class="settings-row__label">
+          <span>数据备份</span>
+          <small>导出全部记录为 JSON，或从 JSON 文件导入</small>
+        </div>
+        <div class="settings-data-actions">
+          <el-button size="small" @click="handleExport">导出 JSON</el-button>
+          <el-button size="small" @click="triggerImport">导入 JSON</el-button>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="settings-card">
+      <template #header>AI 模型</template>
+      <div class="settings-form">
+        <div class="settings-field">
+          <label class="settings-field__label">接口地址</label>
+          <el-input
+            v-model="aiForm.baseUrl"
+            size="small"
+            placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"
+          />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">API Key</label>
+          <el-input
+            v-model="aiForm.apiKey"
+            size="small"
+            type="password"
+            show-password
+            :placeholder="aiConfig.apiKeyConfigured ? '已保存，留空则不修改' : '输入你的 API Key'"
+          />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">模型名称</label>
+          <el-input v-model="aiForm.model" size="small" placeholder="qwen-plus" />
+        </div>
+        <div class="settings-actions">
+          <el-button size="small" type="primary" :loading="aiSaving" @click="saveAiConfigHandler">
+            保存
+          </el-button>
+          <el-button size="small" :loading="aiTesting" @click="testAiConnection">
+            测试连接
+          </el-button>
+          <span class="settings-status">
+            {{ aiConfig.apiKeyConfigured ? '已接入模型' : '未配置，AI 功能使用规则降级' }}
+          </span>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="settings-card">
+      <template #header>图片存储</template>
+      <div class="settings-form">
+        <p class="settings-tip">
+          支持任意 S3 兼容存储。缤纷云示例：Endpoint https://s3.bitiful.net，Region cn-east-1。
+        </p>
+        <div class="settings-field">
+          <label class="settings-field__label">Endpoint</label>
+          <el-input
+            v-model="storageForm.endpoint"
+            size="small"
+            placeholder="https://s3.bitiful.net"
+          />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">Region</label>
+          <el-input v-model="storageForm.region" size="small" placeholder="cn-east-1" />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">Bucket</label>
+          <el-input v-model="storageForm.bucket" size="small" placeholder="存储桶名称" />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">AccessKey</label>
+          <el-input
+            v-model="storageForm.accessKeyId"
+            size="small"
+            :placeholder="
+              storageConfig.accessKeyConfigured ? '已保存，留空则不修改' : 'Access Key ID'
+            "
+          />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">SecretKey</label>
+          <el-input
+            v-model="storageForm.secretAccessKey"
+            size="small"
+            type="password"
+            show-password
+            :placeholder="
+              storageConfig.secretKeyConfigured ? '已保存，留空则不修改' : 'Secret Access Key'
+            "
+          />
+        </div>
+        <div class="settings-field">
+          <label class="settings-field__label">公开访问域名</label>
+          <el-input
+            v-model="storageForm.publicBaseUrl"
+            size="small"
+            placeholder="留空则自动用 https://<bucket>.<Endpoint 主机>"
+          />
+        </div>
+        <div class="settings-actions">
+          <el-button
+            size="small"
+            type="primary"
+            :loading="storageSaving"
+            @click="saveStorageConfigHandler"
+          >
+            保存
+          </el-button>
+          <el-button size="small" :loading="storageTesting" @click="testStorageConnection">
+            测试连接
+          </el-button>
+          <span class="settings-status">
+            {{ storageConfig.configured ? '已接入对象存储' : '未配置' }}
+          </span>
+        </div>
+      </div>
+    </el-card>
+
+    <el-dialog v-model="importDialog.visible" title="导入记录" width="420px" align-center>
+      <p class="import-text">
+        将导入 <strong>{{ importDialog.count }}</strong> 条有效记录<template
+          v-if="importDialog.invalid"
+          >（另有 {{ importDialog.invalid }} 条无效将被跳过）</template
+        >。
+      </p>
+      <p class="import-hint">
+        「合并」保留现有记录，同 ID 取较新版本；「覆盖」清空现有记录后再导入。
+      </p>
+      <template #footer>
+        <el-button @click="importDialog.visible = false">取消</el-button>
+        <el-button @click="doImport('replace')">覆盖导入</el-button>
+        <el-button type="primary" @click="doImport('merge')">合并导入</el-button>
+      </template>
+    </el-dialog>
+
+    <input
+      ref="importInput"
+      type="file"
+      accept=".json,application/json"
+      class="hidden-input"
+      @change="onImportFile"
+    />
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { runSync } from '../store/sync'
+import { appSettings, setMarkdownEnabled } from '../store/settings'
+import { applyImport, exportRecordsFile, previewImportText, readImportText } from '../store/backup'
+import {
+  fetchAiConfig,
+  fetchStorageConfig,
+  saveAiConfig as saveAiConfigApi,
+  saveStorageConfig as saveStorageConfigApi,
+  testAiConfig,
+  testStorageConfig,
+} from '../store/config'
+
+const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
+const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
+const aiSaving = ref(false)
+const aiTesting = ref(false)
+
+const storageConfig = ref({
+  endpoint: '',
+  region: '',
+  bucket: '',
+  publicBaseUrl: '',
+  accessKeyConfigured: false,
+  secretKeyConfigured: false,
+  configured: false,
+})
+const storageForm = reactive({
+  endpoint: '',
+  region: '',
+  bucket: '',
+  accessKeyId: '',
+  secretAccessKey: '',
+  publicBaseUrl: '',
+})
+const storageSaving = ref(false)
+const storageTesting = ref(false)
+
+const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
+const importInput = ref(null)
+
+onMounted(loadSettings)
+
+function handleExport() {
+  const result = exportRecordsFile()
+  if (!result.ok) {
+    ElMessage.warning('暂无记录可导出')
+    return
+  }
+  ElMessage.success('已导出 JSON')
+}
+
+function triggerImport() {
+  importInput.value?.click()
+}
+
+async function onImportFile(event) {
+  const input = event.target
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const text = await readImportText(file)
+    const preview = previewImportText(text)
+    importDialog.text = text
+    importDialog.count = preview.count
+    importDialog.invalid = preview.invalid
+    importDialog.visible = true
+  } catch (err) {
+    ElMessage.error(`导入失败：${err.message}`)
+  }
+}
+
+async function doImport(mode) {
+  importDialog.visible = false
+  try {
+    const result = applyImport(importDialog.text, mode)
+    let message = `导入成功：有效 ${result.imported} 条`
+    if (importDialog.invalid) message += `，跳过 ${importDialog.invalid} 条无效`
+    message += `，当前共 ${result.total} 条`
+    try {
+      await runSync()
+      message += '（已同步到服务器）'
+    } catch (err) {
+      message += '（服务器不可用，已存本地，稍后自动同步）'
+    }
+    ElMessage.success(message)
+  } catch (err) {
+    ElMessage.error(`导入失败：${err.message}`)
+  }
+}
+
+async function loadSettings() {
+  try {
+    const ai = await fetchAiConfig()
+    aiConfig.value = ai
+    aiForm.baseUrl = ai.baseUrl || ''
+    aiForm.model = ai.model || ''
+    aiForm.apiKey = ''
+  } catch (err) {
+    // 服务器不可用时忽略
+  }
+  try {
+    const s3 = await fetchStorageConfig()
+    storageConfig.value = s3
+    storageForm.endpoint = s3.endpoint || ''
+    storageForm.region = s3.region || ''
+    storageForm.bucket = s3.bucket || ''
+    storageForm.publicBaseUrl = s3.publicBaseUrl || ''
+    storageForm.accessKeyId = ''
+    storageForm.secretAccessKey = ''
+  } catch (err) {
+    // 服务器不可用时忽略
+  }
+}
+
+async function saveAiConfigHandler() {
+  aiSaving.value = true
+  try {
+    const saved = await saveAiConfigApi({
+      baseUrl: aiForm.baseUrl,
+      apiKey: aiForm.apiKey,
+      model: aiForm.model,
+    })
+    aiConfig.value = saved
+    aiForm.apiKey = ''
+    ElMessage.success(saved.apiKeyConfigured ? 'AI 模型已保存' : '已保存（未填写 API Key）')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  } finally {
+    aiSaving.value = false
+  }
+}
+
+async function saveStorageConfigHandler() {
+  storageSaving.value = true
+  try {
+    const saved = await saveStorageConfigApi({
+      endpoint: storageForm.endpoint,
+      region: storageForm.region,
+      bucket: storageForm.bucket,
+      accessKeyId: storageForm.accessKeyId,
+      secretAccessKey: storageForm.secretAccessKey,
+      publicBaseUrl: storageForm.publicBaseUrl,
+    })
+    storageConfig.value = saved
+    storageForm.accessKeyId = ''
+    storageForm.secretAccessKey = ''
+    ElMessage.success(saved.configured ? '图片存储已保存' : '已保存（配置不完整）')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  } finally {
+    storageSaving.value = false
+  }
+}
+
+async function testAiConnection() {
+  aiTesting.value = true
+  try {
+    const result = await testAiConfig({
+      baseUrl: aiForm.baseUrl,
+      apiKey: aiForm.apiKey,
+      model: aiForm.model,
+    })
+    if (result.ok) ElMessage.success(result.message || 'AI 连接成功')
+    else ElMessage.error(result.message || 'AI 连接失败')
+  } catch (err) {
+    ElMessage.error(`测试失败：${err.message}`)
+  } finally {
+    aiTesting.value = false
+  }
+}
+
+async function testStorageConnection() {
+  storageTesting.value = true
+  try {
+    const result = await testStorageConfig({
+      endpoint: storageForm.endpoint,
+      region: storageForm.region,
+      bucket: storageForm.bucket,
+      accessKeyId: storageForm.accessKeyId,
+      secretAccessKey: storageForm.secretAccessKey,
+    })
+    if (!result.ok) ElMessage.error(result.message || '存储连接失败')
+    else if (result.warning) ElMessage.warning(result.warning)
+    else ElMessage.success(result.message || '存储连接成功')
+  } catch (err) {
+    ElMessage.error(`测试失败：${err.message}`)
+  } finally {
+    storageTesting.value = false
+  }
+}
+</script>
+
+<style scoped>
+.page-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+.settings-card {
+  margin-bottom: 16px;
+  border-radius: 12px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-row__label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row__label small {
+  color: var(--page-text-secondary);
+  font-size: 12px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-field__label {
+  font-size: 13px;
+  color: var(--page-text-secondary);
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.settings-status {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
+.settings-tip {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--page-text-secondary);
+  line-height: 1.6;
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--page-border);
+  margin: 14px 0;
+}
+
+.settings-data-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.import-text {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.import-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--page-text-secondary);
+  line-height: 1.6;
+}
+
+.hidden-input {
+  display: none;
+}
+</style>

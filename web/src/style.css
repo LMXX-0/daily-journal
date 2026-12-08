@@ -60,6 +60,11 @@ a {
   color: inherit;
 }
 
+/* 移动端抽屉菜单：去掉 el-drawer 默认内边距，让 SideMenu 撑满 */
+.menu-drawer .el-drawer__body {
+  padding: 0;
+}
+
 /* 移动端：弹窗不超出视口 */
 @media (max-width: 560px) {
   .el-dialog {

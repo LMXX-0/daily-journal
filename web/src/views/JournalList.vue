@@ -142,7 +142,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import {
@@ -163,6 +163,7 @@ const PAGE_SIZE = 20
 const PAGINATE_THRESHOLD = 20
 
 const router = useRouter()
+const route = useRoute()
 const keyword = ref('')
 const searchTerm = ref('')
 const selectedTag = ref('')
@@ -190,7 +191,22 @@ watch(selectedTag, () => {
   currentPage.value = 1
 })
 
-onMounted(load)
+onMounted(() => {
+  load()
+  applyQuery()
+})
+
+// 侧栏「最近删除」「标签」通过 query 进入对应视图
+watch(
+  () => [route.query.tag, route.query.trash],
+  () => applyQuery()
+)
+
+function applyQuery() {
+  const tag = typeof route.query.tag === 'string' ? route.query.tag : ''
+  if (tag) selectedTag.value = tag
+  if (route.query.trash === '1') openTrash()
+}
 
 // 回到顶部：滚动超过一屏后显示悬浮按钮
 const showBackTop = ref(false)

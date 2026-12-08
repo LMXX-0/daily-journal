@@ -4,6 +4,10 @@ import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
+  define: {
+    // 侧栏/关于页展示的版本号，取 web/package.json 的 version
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.0'),
+  },
   plugins: [
     vue(),
     // Element Plus 模板组件按需自动引入（含各自样式），无需全量注册
