@@ -1,55 +1,54 @@
-﻿<template>
+<template>
   <div class="day-page">
     <el-card class="day-card" shadow="never">
       <div class="day-head">
         <div class="day-nav">
-          <el-button circle aria-label="前一天" @click="shift(-1)">‹</el-button>
-          <div class="day-date-wrap">
-            <el-button class="day-date-btn" @click="openPicker">{{ dateModel }}</el-button>
-            <div v-if="pickerOpen" class="picker-mask" @click="pickerOpen = false" />
-            <div v-if="pickerOpen" class="day-panel" @click.stop>
-              <div class="day-panel__head">
-                <button type="button" class="picker-nav" @click="shiftMonth(-1)">‹</button>
-                <span class="picker-title">{{ pickerYear }} 年 {{ pickerMonth + 1 }} 月</span>
-                <button type="button" class="picker-nav" @click="shiftMonth(1)">›</button>
-              </div>
-              <div class="picker-weekdays">
-                <span v-for="weekday in weekdays" :key="weekday">{{ weekday }}</span>
-              </div>
-              <div class="picker-grid">
-                <template v-for="(cell, index) in pickerCells" :key="index">
-                  <span v-if="!cell" class="picker-blank" />
-                  <button
-                    v-else
-                    type="button"
-                    class="picker-cell"
-                    :class="{
-                      'has-record': recordDates.has(cell.date),
-                      'is-today': cell.date === today,
-                      'is-selected': cell.date === dateModel,
-                    }"
-                    @click="pickDate(cell.date)"
-                  >
-                    {{ cell.day }}
-                  </button>
-                </template>
+          <div class="day-nav__group">
+            <el-button aria-label="前一天" title="前一天" @click="shift(-1)">‹</el-button>
+            <div class="day-date-wrap">
+              <el-button class="day-date-btn" title="选择日期" @click="openPicker">
+                <span>{{ shortDateLabel }}</span>
+                <span class="day-date-btn__caret">▾</span>
+              </el-button>
+              <div v-if="pickerOpen" class="picker-mask" @click="pickerOpen = false" />
+              <div v-if="pickerOpen" class="day-panel" @click.stop>
+                <div class="day-panel__head">
+                  <button type="button" class="picker-nav" @click="shiftMonth(-1)">‹</button>
+                  <span class="picker-title">{{ pickerYear }} 年 {{ pickerMonth + 1 }} 月</span>
+                  <button type="button" class="picker-nav" @click="shiftMonth(1)">›</button>
+                </div>
+                <div class="picker-weekdays">
+                  <span v-for="weekday in weekdays" :key="weekday">{{ weekday }}</span>
+                </div>
+                <div class="picker-grid">
+                  <template v-for="(cell, index) in pickerCells" :key="index">
+                    <span v-if="!cell" class="picker-blank" />
+                    <button
+                      v-else
+                      type="button"
+                      class="picker-cell"
+                      :class="{
+                        'has-record': recordDates.has(cell.date),
+                        'is-today': cell.date === today,
+                        'is-selected': cell.date === dateModel,
+                      }"
+                      @click="pickDate(cell.date)"
+                    >
+                      {{ cell.day }}
+                    </button>
+                  </template>
+                </div>
               </div>
             </div>
+            <el-button aria-label="后一天" title="后一天" @click="shift(1)">›</el-button>
           </div>
-          <el-button circle aria-label="后一天" @click="shift(1)">›</el-button>
-          <el-button v-if="!isToday" size="small" class="day-today" @click="goToday"
-            >今天</el-button
-          >
+          <el-button link :disabled="isToday" class="day-today" @click="goToday">今天</el-button>
         </div>
         <div class="day-actions">
-          <el-button v-if="record" @click="editRecord">编辑</el-button>
-          <el-button v-else type="primary" @click="writeRecord">写这天的记录</el-button>
+          <el-button type="primary" @click="primaryAction">
+            {{ record ? '编辑' : '写这天的记录' }}
+          </el-button>
         </div>
-      </div>
-
-      <div class="day-sub">
-        {{ dateLabel }}
-        <span v-if="!record">· 这天还没有记录</span>
       </div>
 
       <template v-if="record">
@@ -65,9 +64,7 @@
         <p v-else class="day-content">{{ record.content }}</p>
       </template>
 
-      <el-empty v-else description="这天还没有记录，写点什么吧">
-        <el-button type="primary" @click="writeRecord">写这天的记录</el-button>
-      </el-empty>
+      <el-empty v-else description="这天还没有记录，写点什么吧" />
 
       <div class="day-footer">
         <el-button link type="primary" @click="$router.push('/all')">查看全部记录</el-button>
@@ -106,11 +103,11 @@ const isToday = computed(() => dateModel.value === today)
 
 const recordDates = computed(() => new Set(records.value.map((item) => item.date)))
 
-const dateLabel = computed(() => {
-  const [y, m, d] = dateModel.value.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  const weekdays = ['日', '一', '二', '三', '四', '五', '六']
-  return `${y} 年 ${m} 月 ${d} 日 · 周${weekdays[date.getDay()]}`
+const shortDateLabel = computed(() => {
+  const [year, month, day] = dateModel.value.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  const yearPart = String(year) === today.slice(0, 4) ? '' : `${year}年`
+  return `${yearPart}${month}月${day}日 · 周${weekdays[date.getDay()]}`
 })
 
 const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
@@ -181,6 +178,12 @@ function editRecord() {
   if (record.value) router.push(`/edit/${record.value.id}`)
 }
 
+/** 右上角主操作：有记录去编辑，无记录去新建 */
+function primaryAction() {
+  if (record.value) editRecord()
+  else writeRecord()
+}
+
 function writeRecord() {
   router.push({ path: '/edit', query: { date: dateModel.value } })
 }
@@ -216,8 +219,32 @@ watch(() => syncState.version, load)
 .day-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
+}
+
+/* 导航胶囊：‹ 日期 › 视觉上是一个控件 */
+.day-nav__group {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px;
+  border: 1px solid var(--page-border);
+  border-radius: 8px;
+  background: var(--page-surface);
+}
+
+.day-nav__group :deep(.el-button) {
+  height: 30px;
+  margin: 0;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--page-text);
+}
+
+.day-nav__group :deep(.el-button:hover) {
+  background: var(--page-hover);
 }
 
 .day-date-wrap {
@@ -225,7 +252,17 @@ watch(() => syncState.version, load)
 }
 
 .day-date-btn {
-  min-width: 128px;
+  min-width: 132px;
+}
+
+.day-date-btn__caret {
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.55;
 }
 
 .picker-mask {
@@ -351,12 +388,7 @@ html.dark .picker-cell.is-today {
 .day-actions {
   display: flex;
   gap: 10px;
-}
-
-.day-sub {
-  margin: 0 0 14px;
-  font-size: 13px;
-  color: var(--page-text-secondary);
+  margin-left: auto;
 }
 
 .day-title {
@@ -476,8 +508,17 @@ html.dark .picker-cell.is-today {
     justify-content: space-between;
   }
 
+  .day-nav__group {
+    flex: 1;
+  }
+
   .day-date-wrap {
     flex: 1;
+  }
+
+  .day-date-btn {
+    width: 100%;
+    min-width: 0;
   }
 
   .day-actions .el-button {
