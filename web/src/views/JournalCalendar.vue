@@ -63,7 +63,7 @@
         </button>
       </div>
 
-      <p class="calendar-hint">点击有记录的日期可编辑；点击空白日期可新建当天记录。</p>
+      <p class="calendar-hint">点击有记录的日期可查看全文；点击空白日期可新建当天记录。</p>
     </el-card>
   </div>
 </template>
@@ -201,7 +201,7 @@ function onDayClick(cell) {
   if (!cell) return
   const existing = recordByDate.value.get(cell.date)
   if (existing) {
-    router.push(`/edit/${existing.id}`)
+    router.push(`/view/${existing.id}`)
   } else {
     router.push({ path: '/edit', query: { date: cell.date } })
   }

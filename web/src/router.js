@@ -7,6 +7,7 @@ export default createRouter({
     { path: '/', redirect: '/today' },
     { path: '/today', name: 'today', component: () => import('./views/TodayView.vue') },
     { path: '/all', name: 'list', component: () => import('./views/JournalList.vue') },
+    { path: '/view/:id', name: 'view', component: () => import('./views/RecordView.vue') },
     { path: '/calendar', name: 'calendar', component: () => import('./views/JournalCalendar.vue') },
     { path: '/edit/:id?', name: 'edit', component: () => import('./views/JournalEdit.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/today' },

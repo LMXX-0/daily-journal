@@ -66,6 +66,7 @@
         class="record-card"
         :class="{ 'is-selected': isSelected(record.id) }"
         shadow="hover"
+        title="点击查看全文"
         @click="onCardClick(record)"
       >
         <div class="record-head">
@@ -367,6 +368,7 @@ function clearSelection() {
 
 function onCardClick(record) {
   if (selectMode.value) toggleSelect(record.id)
+  else router.push(`/view/${record.id}`)
 }
 
 async function batchDelete() {
@@ -569,7 +571,7 @@ watch(currentPage, () => {
 }
 
 .record-card {
-  cursor: default;
+  cursor: pointer;
 }
 
 .record-card {

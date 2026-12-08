@@ -36,6 +36,9 @@
       <div class="today-footer">
         <el-button link type="primary" @click="$router.push('/all')">查看全部记录</el-button>
         <el-button link type="primary" @click="$router.push('/calendar')">去日历</el-button>
+        <el-button v-if="record" link type="primary" @click="$router.push(`/view/${record.id}`)">
+          阅读页
+        </el-button>
       </div>
     </el-card>
   </div>
