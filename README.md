@@ -75,6 +75,14 @@ npm install
 npm start            # 默认 http://localhost:3000（以 .env 的 PORT 为准）
 ```
 
+> 不想创建 `.env`？用启动脚本注入同样的配置（本地 3307 免密实例，不涉及密钥）：
+>
+> ```powershell
+> .\scripts\start-local.ps1                 # 默认 3000 端口 + 3307 实例
+> .\scripts\start-local.ps1 -Port 3100      # 换端口
+> .\scripts\start-local.ps1 -DbPort 3306 -DbPassword '你的密码'   # 用你自己的 MySQL
+> ```
+
 **3. 启动前端**
 
 ```powershell
