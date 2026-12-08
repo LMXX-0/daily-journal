@@ -299,6 +299,9 @@ app.post(
   })
 )
 
+// ---- 演示数据（demo/ 下的示例图片与 JSON，供测试导入）----
+app.use('/demo', express.static(path.resolve(__dirname, '../../demo')))
+
 // ---- 前端静态托管 ----
 if (webBuilt) {
   app.use(express.static(WEB_DIST))

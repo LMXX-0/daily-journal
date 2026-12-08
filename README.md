@@ -129,6 +129,16 @@ npm run test:watch   # 监听模式
 - 仍建议定期在「设置 → 基础 → 导出 JSON」做离线备份；换机器时也可用「导入 JSON」恢复。
 - 仓库只含代码与文档；`server/data/` 已加入 `.gitignore`，个人记录数据不会提交到 git。
 
+## 演示数据（demo/）
+
+`demo/` 是一套可直接导入的测试数据：
+
+- `demo/images/01..10.png`：10 张示例图片，由 `scripts/gen-demo-data.py` 生成（可重复执行覆盖）；
+- `demo/records.json`：**35 条**记录（2026-08-15 ~ 2026-10-22，标签含「示例」，其中 10 条带图片）。
+
+导入方式：**设置 → 基础 → 导入 JSON**，选择 `demo/records.json` → 合并导入。
+图片走服务器 `/demo/images/...` 静态路由（`server/src/index.js` 中注册），无需额外配置。
+
 ## 设置（AI 模型 / 图片存储）
 
 网页右上角 ⚙️ → 设置，三个标签页：
