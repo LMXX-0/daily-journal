@@ -18,6 +18,7 @@
         </el-button>
         <el-button class="act-desktop" @click="onExport">导出 JSON</el-button>
         <el-button class="act-desktop" @click="triggerImport">导入 JSON</el-button>
+        <el-button class="act-desktop" @click="openReport">AI 周报</el-button>
         <el-dropdown class="act-mobile" trigger="click" @command="onMoreCommand">
           <el-button>更多</el-button>
           <template #dropdown>
@@ -28,6 +29,7 @@
               </el-dropdown-item>
               <el-dropdown-item command="export">导出 JSON</el-dropdown-item>
               <el-dropdown-item command="import">导入 JSON</el-dropdown-item>
+              <el-dropdown-item command="report">AI 周报 / 月报</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -117,6 +119,42 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="reportDialog.visible" title="AI 周报 / 月报" width="520px" align-center>
+      <div class="report-ranges">
+        <el-button
+          size="small"
+          :type="reportDialog.range === 'week' ? 'primary' : 'default'"
+          :disabled="reportDialog.loading"
+          @click="generateReportFor('week')"
+        >
+          本周
+        </el-button>
+        <el-button
+          size="small"
+          :type="reportDialog.range === 'month' ? 'primary' : 'default'"
+          :disabled="reportDialog.loading"
+          @click="generateReportFor('month')"
+        >
+          本月
+        </el-button>
+      </div>
+      <p v-if="reportDialog.loading" class="report-meta">生成中…</p>
+      <p v-else-if="reportDialog.count" class="report-meta">
+        共 {{ reportDialog.count }} 篇记录<span v-if="reportDialog.degraded"> · 规则摘要</span>
+      </p>
+      <pre class="report-text">{{ reportDialog.text }}</pre>
+      <template #footer>
+        <el-button @click="reportDialog.visible = false">关闭</el-button>
+        <el-button
+          type="primary"
+          :disabled="!reportDialog.text || reportDialog.loading"
+          @click="saveReport"
+        >
+          保存到今日记录
+        </el-button>
+      </template>
+    </el-dialog>
+
     <input
       ref="fileInput"
       type="file"
@@ -142,9 +180,12 @@ import {
   purgeRecord,
   removeAndSync,
   restoreAndSync,
+  upsertAndSync,
 } from '../store/journal'
 import { runSync, syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
+import { generateReport } from '../store/server'
+import { formatDate } from '../utils/date'
 import { stripMarkdown } from '../utils/markdown-text'
 
 const PAGE_SIZE = 20
@@ -161,6 +202,14 @@ const syncing = ref(false)
 const importDialog = reactive({ visible: false, count: 0, invalid: 0, text: '' })
 const trashList = ref([])
 const trashDialog = reactive({ visible: false })
+const reportDialog = reactive({
+  visible: false,
+  range: 'week',
+  loading: false,
+  text: '',
+  count: 0,
+  degraded: false,
+})
 
 // 搜索防抖：输入 300ms 后才真正过滤
 let searchTimer = null
@@ -295,6 +344,7 @@ function onMoreCommand(command) {
   else if (command === 'trash') openTrash()
   else if (command === 'export') onExport()
   else if (command === 'import') triggerImport()
+  else if (command === 'report') openReport()
 }
 
 async function manualSync() {
@@ -307,6 +357,65 @@ async function manualSync() {
   } finally {
     syncing.value = false
   }
+}
+
+function dateOffset(days) {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return formatDate(d)
+}
+
+function openReport() {
+  reportDialog.visible = true
+  generateReportFor('week')
+}
+
+async function generateReportFor(range) {
+  reportDialog.range = range
+  reportDialog.loading = true
+  reportDialog.text = ''
+  reportDialog.count = 0
+  reportDialog.degraded = false
+  try {
+    const today = formatDate(new Date())
+    const from =
+      range === 'week'
+        ? dateOffset(-6)
+        : formatDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+    const label = range === 'week' ? '本周' : '本月'
+    const result = await generateReport(from, today, label)
+    reportDialog.count = Number(result.count) || 0
+    reportDialog.degraded = Boolean(result.degraded)
+    reportDialog.text = result.report || '这段时间还没有记录。'
+  } catch (err) {
+    reportDialog.text = `生成失败：${err.message}`
+  } finally {
+    reportDialog.loading = false
+  }
+}
+
+async function saveReport() {
+  if (!reportDialog.text) return
+  const today = formatDate(new Date())
+  const existing = listRecords().find((record) => record.date === today)
+  const heading = reportDialog.range === 'week' ? '本周小结（AI）' : '本月小结（AI）'
+  const content = existing
+    ? `${String(existing.content || '').trimEnd()}\n\n## ${heading}\n\n${reportDialog.text}\n`
+    : `## ${heading}\n\n${reportDialog.text}\n`
+  const result = await upsertAndSync({
+    id: existing?.id,
+    date: today,
+    title: existing?.title || heading,
+    content,
+    tags: existing?.tags && existing.tags.length ? existing.tags : ['AI'],
+  })
+  if (!result.saved) {
+    ElMessage.error(result.error?.message || '保存失败')
+    return
+  }
+  load()
+  reportDialog.visible = false
+  ElMessage.success(result.synced ? '已保存到今日记录' : '已保存到本地（服务器不可用）')
 }
 
 function dateStamp() {
@@ -542,6 +651,31 @@ async function doImport(mode) {
   display: flex;
   gap: 4px;
   flex-shrink: 0;
+}
+
+.report-ranges {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.report-meta {
+  margin: 0 0 8px;
+  color: var(--page-text-secondary);
+  font-size: 13px;
+}
+
+.report-text {
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.7;
+  font-family: inherit;
+  background: var(--page-hover);
+  border-radius: 8px;
+  padding: 12px;
 }
 
 @media (max-width: 560px) {

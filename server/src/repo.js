@@ -50,6 +50,15 @@ export async function listRecords() {
   return rows.map(rowToRecord)
 }
 
+/** 查询某个日期区间内的记录（含首尾），按日期升序。 */
+export async function listRecordsBetween(from, to) {
+  const [rows] = await getPool().query(
+    'SELECT id, date, title, content, tags, created_at, updated_at FROM journal_record WHERE date >= ? AND date <= ? ORDER BY date ASC',
+    [from, to]
+  )
+  return rows.map(rowToRecord)
+}
+
 export async function countRecords() {
   const [rows] = await getPool().query('SELECT COUNT(*) AS n FROM journal_record')
   return Number(rows[0].n) || 0

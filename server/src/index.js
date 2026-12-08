@@ -5,8 +5,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { initDb } from './db.js'
-import { countRecords, listRecords, mergeRecords, removeOne, replaceAll } from './repo.js'
-import { summarize } from './ai.js'
+import {
+  countRecords,
+  listRecords,
+  listRecordsBetween,
+  mergeRecords,
+  removeOne,
+  replaceAll,
+} from './repo.js'
+import { generateReport, suggestTags, summarize } from './ai.js'
 import { startBackupSchedule } from './backup.js'
 
 // 读取 server/.env（Node 20.12+ 内置；文件不存在时忽略）
@@ -143,6 +150,35 @@ app.post(
       return
     }
     res.json(await summarize(content))
+  })
+)
+
+// ---- 大模型：推荐标签 ----
+app.post(
+  '/api/ai/tags',
+  asyncHandler(async (req, res) => {
+    const content = typeof req.body?.content === 'string' ? req.body.content : ''
+    if (!content.trim()) {
+      res.status(400).json({ message: '内容为空' })
+      return
+    }
+    res.json(await suggestTags(content))
+  })
+)
+
+// ---- 大模型：按日期区间生成周报/月报 ----
+app.post(
+  '/api/ai/report',
+  asyncHandler(async (req, res) => {
+    const from = typeof req.body?.from === 'string' ? req.body.from : ''
+    const to = typeof req.body?.to === 'string' ? req.body.to : ''
+    const label = typeof req.body?.label === 'string' ? req.body.label : ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+      res.status(400).json({ message: '日期范围不合法' })
+      return
+    }
+    const records = await listRecordsBetween(from, to)
+    res.json(await generateReport(records, label))
   })
 )
 

@@ -54,6 +54,8 @@
             <span v-else></span>
             <div class="content-editor__tools">
               <span v-if="appSettings.markdown" class="content-editor__hint">支持 Markdown</span>
+              <el-button size="small" @click="insertTemplate">模板</el-button>
+              <el-button size="small" :loading="tagLoading" @click="aiTags">AI 标签</el-button>
               <el-button size="small" :loading="aiLoading" @click="aiSummarize">AI 总结</el-button>
             </div>
           </div>
@@ -86,7 +88,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { appSettings } from '../store/settings'
-import { summarizeContent } from '../store/server'
+import { suggestTags, summarizeContent } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
 
@@ -96,6 +98,7 @@ const router = useRouter()
 const recordId = computed(() => route.params.id || null)
 const tagInput = ref('')
 const aiLoading = ref(false)
+const tagLoading = ref(false)
 
 const form = reactive({
   id: recordId.value,
@@ -174,6 +177,45 @@ async function aiSummarize() {
   }
 }
 
+async function aiTags() {
+  if (!form.content.trim()) {
+    ElMessage.warning('正文为空，无法生成标签')
+    return
+  }
+  tagLoading.value = true
+  try {
+    const result = await suggestTags(form.content)
+    const tags = Array.isArray(result.tags) ? result.tags : []
+    if (!tags.length) {
+      ElMessage.warning('未生成标签')
+      return
+    }
+    for (const tag of tags) {
+      if (!form.tags.includes(tag)) form.tags.push(tag)
+    }
+    ElMessage.success(result.degraded ? '已生成规则标签（未配置大模型）' : 'AI 标签已添加')
+  } catch (err) {
+    ElMessage.error(`AI 标签失败：${err.message}`)
+  } finally {
+    tagLoading.value = false
+  }
+}
+
+const CONTENT_TEMPLATE = '## 今天做了什么\n\n\n## 学到了什么\n\n\n## 明天计划\n\n'
+
+function insertTemplate() {
+  if (!form.content.trim()) {
+    form.content = CONTENT_TEMPLATE
+  } else if (!form.content.includes('今天做了什么')) {
+    form.content = `${form.content.trimEnd()}\n\n${CONTENT_TEMPLATE}`
+  } else {
+    ElMessage.info('已包含「每日三问」模板')
+    return
+  }
+  if (appSettings.markdown) contentMode.value = 'edit'
+  ElMessage.success('已插入「每日三问」模板')
+}
+
 async function save() {
   if (!form.date) {
     ElMessage.warning('请先选择日期')
@@ -228,7 +270,9 @@ async function save() {
 .content-editor__tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .markdown-preview {

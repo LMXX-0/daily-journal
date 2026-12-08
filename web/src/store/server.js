@@ -56,3 +56,19 @@ export function summarizeContent(content) {
     body: JSON.stringify({ content }),
   })
 }
+
+/** 调用大模型推荐标签（服务端未配置模型时降级为关键词匹配） */
+export function suggestTags(content) {
+  return request('/api/ai/tags', {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
+
+/** 按日期区间生成周报/月报 */
+export function generateReport(from, to, label) {
+  return request('/api/ai/report', {
+    method: 'POST',
+    body: JSON.stringify({ from, to, label }),
+  })
+}
