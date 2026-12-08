@@ -133,6 +133,16 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <button
+      v-show="showBackTop"
+      class="back-top"
+      type="button"
+      title="回到顶部"
+      @click="scrollToTop"
+    >
+      ↑
+    </button>
   </div>
 </template>
 
@@ -158,7 +168,7 @@ import { formatDate } from '../utils/date'
 import { stripMarkdown } from '../utils/markdown-text'
 
 const PAGE_SIZE = 20
-const PAGINATE_THRESHOLD = 200
+const PAGINATE_THRESHOLD = 20
 
 const router = useRouter()
 const keyword = ref('')
@@ -194,6 +204,17 @@ watch(selectedTag, () => {
 })
 
 onMounted(load)
+
+// 回到顶部：滚动超过一屏后显示悬浮按钮
+const showBackTop = ref(false)
+function onWindowScroll() {
+  showBackTop.value = window.scrollY > 400
+}
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+onMounted(() => window.addEventListener('scroll', onWindowScroll, { passive: true }))
+onUnmounted(() => window.removeEventListener('scroll', onWindowScroll))
 
 // 同步完成后自动刷新列表（App 启动同步 / 手动同步 / 导入后同步都会触发）
 watch(
@@ -385,6 +406,11 @@ async function saveReport() {
 
 // 设置页导入数据后，列表自动重新加载
 watch(dataVersion, () => load())
+
+// 翻页后回到顶部，避免停留在长列表底部
+watch(currentPage, () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+})
 </script>
 
 <style scoped>
@@ -420,11 +446,15 @@ watch(dataVersion, () => load())
 .records {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .record-card {
   border-radius: 12px;
+}
+
+.record-card :deep(.el-card__body) {
+  padding: 12px 16px;
 }
 
 .record-head {
@@ -443,6 +473,7 @@ watch(dataVersion, () => load())
 
 .record-date {
   font-weight: 600;
+  font-size: 13px;
 }
 
 .record-tag {
@@ -470,16 +501,20 @@ watch(dataVersion, () => load())
 }
 
 .record-title {
-  margin: 12px 0 6px;
-  font-size: 16px;
+  margin: 6px 0 4px;
+  font-size: 15px;
 }
 
 .record-preview {
   margin: 0;
   color: #606266;
-  line-height: 1.6;
+  line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .hidden-input {
@@ -490,6 +525,23 @@ watch(dataVersion, () => load())
   margin-top: 20px;
   display: flex;
   justify-content: center;
+}
+
+.back-top {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--page-border);
+  background: var(--page-surface);
+  color: var(--page-text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 20;
 }
 
 .import-text {
