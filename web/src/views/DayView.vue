@@ -378,21 +378,22 @@ watch(() => syncState.version, load)
   color: var(--el-color-primary);
 }
 
-/* 今天：深色 */
+/* 今天：比浅蓝深一档的蓝 */
 .picker-cell.is-today {
-  background: #303133;
-  border-color: #303133;
+  background: #4c8ef0;
+  border-color: #4c8ef0;
   color: #fff;
+  font-weight: 600;
 }
 
 html.dark .picker-cell.is-today {
-  background: #4a5058;
-  border-color: #4a5058;
+  background: #5b9bf5;
+  border-color: #5b9bf5;
 }
 
 /* 当前查看：稍大的圆环 */
 .picker-cell.is-selected {
-  outline: 2px solid var(--el-color-primary);
+  outline: 2px solid var(--el-color-primary-dark-2);
   outline-offset: 2px;
   transform: scale(1.06);
   z-index: 1;
