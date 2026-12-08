@@ -81,7 +81,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getRecordByDate, listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
@@ -124,10 +124,18 @@ function load() {
 
 // ---- 自绘日期选择面板：今天深色 / 有记录浅色 / 无记录白色 / 当前查看圆环 ----
 function openPicker() {
+  if (pickerOpen.value) {
+    pickerOpen.value = false
+    return
+  }
   const [year, month] = dateModel.value.split('-').map(Number)
   pickerYear.value = year
   pickerMonth.value = month - 1
-  pickerOpen.value = !pickerOpen.value
+  pickerOpen.value = true
+}
+
+function closePicker() {
+  pickerOpen.value = false
 }
 
 const pickerCells = computed(() => {
@@ -179,6 +187,14 @@ function writeRecord() {
 
 watch(dateModel, (value) => setDate(value))
 onMounted(load)
+onMounted(() => {
+  window.addEventListener('scroll', closePicker, { passive: true })
+  window.addEventListener('resize', closePicker)
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', closePicker)
+  window.removeEventListener('resize', closePicker)
+})
 watch(() => route.params.date, load)
 watch(() => syncState.version, load)
 </script>
@@ -229,6 +245,12 @@ watch(() => syncState.version, load)
   border-radius: 12px;
   background: var(--page-surface);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+/* 卡片默认 overflow: hidden 会裁掉悬浮面板，这里放开 */
+.day-card,
+.day-card :deep(.el-card__body) {
+  overflow: visible;
 }
 
 .day-panel__head {
