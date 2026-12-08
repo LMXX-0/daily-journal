@@ -1,6 +1,9 @@
 **/node_modules
 web/dist
 server/data
+.local
+**/.env
+.env
 .git
 .github
 _preview

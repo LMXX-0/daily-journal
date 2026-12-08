@@ -4,6 +4,12 @@
 
 ## 2026-12-08
 
+### 接入 MySQL + 大模型总结 · 2026-12-08 09:40
+- 后端存储由 JSON 文件改为 MySQL（`mysql2`），新增 `sql/01_schema.sql`（建库建表）与 `sql/02_seed.sql`（演示数据）；
+- 启动自动建库建表；数据库为空且存在旧 `server/data/journal.json` 时自动迁移导入；
+- 新增 `POST /api/ai/summarize`：OpenAI 兼容接口生成摘要，未配置 key 时降级为规则摘要；编辑页新增「AI 总结」按钮；
+- 新增 `scripts/dev-mysql.ps1` 管理本地 3307 免密实例；备份改为从 MySQL 导出 JSON；Docker 增加 MySQL 服务。
+
 ### 工程化收尾：安全 / 备份 / Docker / CI · 2026-12-08 09:05
 - 安全：helmet 安全响应头 + CSP、API 限流（300 次/分）、记录字段与数量上限校验；
 - 备份：服务端启动时及每 24 小时把 `journal.json` 备份到 `server/data/backups`（保留最近 14 份）；

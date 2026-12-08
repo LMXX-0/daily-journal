@@ -4,8 +4,17 @@ import rateLimit from 'express-rate-limit'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mergeRecords, readStore, removeOne, replaceRecords, writeStore } from './store.js'
+import { initDb } from './db.js'
+import { countRecords, listRecords, mergeRecords, removeOne, replaceAll } from './repo.js'
+import { summarize } from './ai.js'
 import { startBackupSchedule } from './backup.js'
+
+// 读取 server/.env（Node 20.12+ 内置；文件不存在时忽略）
+try {
+  process.loadEnvFile()
+} catch (err) {
+  // 没有 .env 文件，使用默认配置
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT) || 3000
@@ -14,7 +23,7 @@ const webBuilt = fs.existsSync(path.join(WEB_DIST, 'index.html'))
 
 const app = express()
 
-// 安全响应头：CSP 允许自身脚本、内联样式（Vue :style）与 data: 图片，贴合 SPA
+// 安全响应头：CSP 允许自身脚本、内联样式（Vue :style）与 data: 图片
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -47,7 +56,7 @@ const MAX_RECORDS = 5000
 const MAX_TITLE = 200
 const MAX_CONTENT = 20000
 
-/** 限制入库的记录数量与字段长度，避免异常大请求。 */
+/** 限制入库的记录数量与字段长度。 */
 function sanitize(records) {
   return records
     .slice(0, MAX_RECORDS)
@@ -59,16 +68,21 @@ function sanitize(records) {
     }))
 }
 
+const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
+
 // ---- 轻量 API ----
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'up',
-    storage: 'server-file',
-    records: readStore().length,
-    webBuilt,
-    time: new Date().toISOString(),
+app.get(
+  '/api/health',
+  asyncHandler(async (req, res) => {
+    let records = -1
+    try {
+      records = await countRecords()
+    } catch (err) {
+      records = -1
+    }
+    res.json({ status: 'up', storage: 'mysql', records, webBuilt, time: new Date().toISOString() })
   })
-})
+)
 
 app.get('/api/version', (req, res) => {
   let version = '0.0.0'
@@ -76,41 +90,65 @@ app.get('/api/version', (req, res) => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8'))
     version = pkg.version || version
   } catch (err) {
-    // 读取失败时保留默认版本，不影响服务
+    // 读取失败时保留默认版本
   }
   res.json({ name: 'daily-journal', version })
 })
 
-// ---- 记录 API（服务端文件为权威存储）----
-app.get('/api/records', (req, res) => {
-  res.json({ records: readStore() })
-})
+// ---- 记录 API（MySQL 为权威存储）----
+app.get(
+  '/api/records',
+  asyncHandler(async (req, res) => {
+    res.json({ records: await listRecords() })
+  })
+)
 
-// 合并写入（用于单条写穿：新建/编辑）
-app.put('/api/records', (req, res) => {
-  const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
-  const records = mergeRecords(readStore(), incoming)
-  writeStore(records)
-  res.json({ records, total: records.length })
-})
+// 合并写入（单条写穿：新建/编辑）
+app.put(
+  '/api/records',
+  asyncHandler(async (req, res) => {
+    const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
+    const records = await mergeRecords(incoming)
+    res.json({ records, total: records.length })
+  })
+)
 
-// 全量替换（用于启动同步）
-app.post('/api/records/replace', (req, res) => {
-  const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
-  const records = replaceRecords(incoming)
-  res.json({ records, total: records.length })
-})
+// 全量替换（启动同步）
+app.post(
+  '/api/records/replace',
+  asyncHandler(async (req, res) => {
+    const incoming = sanitize(Array.isArray(req.body && req.body.records) ? req.body.records : [])
+    await replaceAll(incoming)
+    const records = await listRecords()
+    res.json({ records, total: records.length })
+  })
+)
 
 // 删除单条
-app.delete('/api/records/:id', (req, res) => {
-  const records = removeOne(req.params.id)
-  res.json({ ok: true, total: records.length })
-})
+app.delete(
+  '/api/records/:id',
+  asyncHandler(async (req, res) => {
+    const total = await removeOne(req.params.id)
+    res.json({ ok: true, total })
+  })
+)
+
+// ---- 大模型：生成正文摘要 ----
+app.post(
+  '/api/ai/summarize',
+  asyncHandler(async (req, res) => {
+    const content = typeof req.body?.content === 'string' ? req.body.content : ''
+    if (!content.trim()) {
+      res.status(400).json({ message: '内容为空' })
+      return
+    }
+    res.json(await summarize(content))
+  })
+)
 
 // ---- 前端静态托管 ----
 if (webBuilt) {
   app.use(express.static(WEB_DIST))
-  // SPA 回退：非 /api 的 GET 一律返回 index.html
   app.get(/^\/(?!api\/).*/, (req, res) => {
     res.sendFile(path.join(WEB_DIST, 'index.html'))
   })
@@ -118,6 +156,40 @@ if (webBuilt) {
   app.get('/', (req, res) => {
     res.type('text/plain').send('daily-journal: 前端尚未构建。请先执行 `cd web && npm run build`。')
   })
+}
+
+// 统一错误处理
+app.use((err, _req, res, next) => {
+  console.error('[api] 处理失败：', err.message)
+  if (res.headersSent) return next(err)
+  res.status(500).json({ message: err.message || '服务器内部错误' })
+})
+
+// 首次启动且数据库为空时，尝试从旧的 journal.json 迁移
+async function migrateFromJsonIfEmpty() {
+  try {
+    if ((await countRecords()) > 0) return
+    const file = path.resolve(__dirname, '../data/journal.json')
+    if (!fs.existsSync(file)) return
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf-8'))
+    const records = Array.isArray(parsed.records) ? parsed.records : parsed
+    if (!Array.isArray(records) || records.length === 0) return
+    await replaceAll(sanitize(records))
+    console.log(`[db] 已从 journal.json 迁移 ${records.length} 条记录`)
+  } catch (err) {
+    console.warn('[db] 从 journal.json 迁移失败：', err.message)
+  }
+}
+
+try {
+  await initDb()
+  await migrateFromJsonIfEmpty()
+} catch (err) {
+  console.error('[db] 初始化失败：', err.message)
+  console.error(
+    '请确认 MySQL 已启动，并在 server/.env 配置 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME。'
+  )
+  process.exit(1)
 }
 
 startBackupSchedule()

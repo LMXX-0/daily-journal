@@ -1,4 +1,20 @@
 services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: daily_journal
+    ports:
+      - '3307:3306'
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-proot']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
   daily-journal:
     build:
       context: .
@@ -8,7 +24,18 @@ services:
       - '3000:3000'
     environment:
       PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: daily_journal
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      # 记录数据持久化到宿主机（不进镜像）
+      # 备份文件持久化到宿主机
       - ./server/data:/app/server/data
     restart: unless-stopped
+
+volumes:
+  db_data:

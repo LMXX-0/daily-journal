@@ -46,12 +46,16 @@
 
       <el-form-item label="正文">
         <div class="content-editor">
-          <div v-if="appSettings.markdown" class="content-editor__bar">
-            <el-radio-group v-model="contentMode" size="small">
+          <div class="content-editor__bar">
+            <el-radio-group v-if="appSettings.markdown" v-model="contentMode" size="small">
               <el-radio-button value="edit">编辑</el-radio-button>
               <el-radio-button value="preview">预览</el-radio-button>
             </el-radio-group>
-            <span class="content-editor__hint">支持 Markdown</span>
+            <span v-else></span>
+            <div class="content-editor__tools">
+              <span v-if="appSettings.markdown" class="content-editor__hint">支持 Markdown</span>
+              <el-button size="small" :loading="aiLoading" @click="aiSummarize">AI 总结</el-button>
+            </div>
           </div>
           <el-input
             v-if="!appSettings.markdown || contentMode === 'edit'"
@@ -82,6 +86,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { appSettings } from '../store/settings'
+import { summarizeContent } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
 
@@ -90,6 +95,7 @@ const router = useRouter()
 
 const recordId = computed(() => route.params.id || null)
 const tagInput = ref('')
+const aiLoading = ref(false)
 
 const form = reactive({
   id: recordId.value,
@@ -148,6 +154,26 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
+async function aiSummarize() {
+  if (!form.content.trim()) {
+    ElMessage.warning('正文为空，无法生成总结')
+    return
+  }
+  aiLoading.value = true
+  try {
+    const result = await summarizeContent(form.content)
+    const summary = String(result.summary || '').trim()
+    if (!summary) throw new Error('未返回摘要')
+    form.content = `${form.content.trimEnd()}\n\n## AI 小结\n\n${summary}\n`
+    if (appSettings.markdown) contentMode.value = 'preview'
+    ElMessage.success(result.degraded ? '已生成规则摘要（未配置大模型）' : 'AI 总结已生成')
+  } catch (err) {
+    ElMessage.error(`AI 总结失败：${err.message}`)
+  } finally {
+    aiLoading.value = false
+  }
+}
+
 async function save() {
   if (!form.date) {
     ElMessage.warning('请先选择日期')
@@ -197,6 +223,12 @@ async function save() {
 .content-editor__hint {
   font-size: 12px;
   color: var(--page-text-secondary);
+}
+
+.content-editor__tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .markdown-preview {

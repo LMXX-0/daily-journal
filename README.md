@@ -1,22 +1,24 @@
 # 每日记录 Daily Journal
 
-一个轻量的「每日记录」Web 应用。用 Vue 3 + Vite 写前端，记录以「服务端文件为权威、浏览器 localStorage 为缓存」双层存储，支持自动同步与一键导出 / 导入 JSON；Node + Express 提供静态托管与记录 API。
+一个轻量的「每日记录」Web 应用。前端 Vue 3 + Vite，后端 Node + Express + MySQL；记录以「MySQL 为权威、浏览器 localStorage 为缓存」双层存储，支持自动同步、Markdown、AI 总结与一键导出 / 导入 JSON。
 
 ## 特性
 
-- **按日期记录**：每条记录含日期、标题、正文、心情、标签。
+- **按日期记录**：每条记录含日期、标题、正文、标签（一天一篇）。
 - **列表视图**：按日期倒序展示，关键词搜索标题与正文。
 - **编辑 / 删除**：删除有二次确认，避免误删。
 - **导出 / 导入**：全部记录导出为 JSON；导入采用合并策略，同 `id` 保留较新版本，不会清空现有数据。
-- **双层存储不丢数据**：记录既写浏览器缓存（离线秒开），又持久化到服务端 `server/data/journal.json`，清缓存 / 换浏览器也能从服务端恢复；个人数据不入 git、不上传 GitHub。
+- **双层存储不丢数据**：记录既写浏览器缓存（离线秒开），又持久化到服务端 MySQL，清缓存 / 换浏览器也能从服务端恢复；个人数据不入 git、不上传 GitHub。
+- **AI 总结**：编辑页一键调用大模型生成正文摘要；未配置模型时自动降级为规则摘要。
 
 ## 技术栈
 
 | 层 | 技术 |
 |---|---|
 | 前端 | Vue 3 + Vite + Element Plus + vue-router |
-| 后端 | Node.js 24 + Express 4（静态托管 + 记录 CRUD API + `/api/health`、`/api/version`） |
-| 存储 | 服务端 `server/data/journal.json`（权威）+ 浏览器 localStorage（缓存，键 `daily-journal:records`） |
+| 后端 | Node.js 24 + Express 4（静态托管 + 记录 CRUD API + AI 摘要 + `/api/health`、`/api/version`） |
+| 数据库 | MySQL 8（表 `journal_record`，脚本见 `sql/`） |
+| 缓存 | 浏览器 localStorage（键 `daily-journal:records`） |
 
 ## 目录结构
 
@@ -37,16 +39,43 @@ daily-journal/
 │   ├── index.html
 │   ├── vite.config.js    dev 时把 /api 代理到 :3000
 │   └── package.json
-├── server/               后端（Express 4）
-│   ├── src/index.js      记录 CRUD API、/api/health、/api/version、静态托管、SPA 回退
-│   ├── src/store.js      记录文件读写（data/journal.json，原子写）
-│   ├── data/journal.json 权威数据文件（.gitignore 已排除，不入库）
+├── server/               后端（Express 4 + MySQL）
+│   ├── src/index.js      记录 CRUD API、AI 摘要、/api/health、/api/version、静态托管、SPA 回退
+│   ├── src/db.js         MySQL 连接池与建库建表
+│   ├── src/repo.js       记录数据访问（增删改查/合并/全量替换）
+│   ├── src/ai.js         大模型摘要（OpenAI 兼容接口，无 key 时规则降级）
+│   ├── src/backup.js     每日备份
+│   ├── .env.example      环境变量模板（复制为 .env）
 │   └── package.json
+├── sql/                  数据库脚本（01_schema.sql / 02_seed.sql）
 ├── .gitignore
 └── README.md
 ```
 
 ## 快速开始（开发）
+
+**1. 准备数据库**（任选其一）
+
+- 用本机已装的 MySQL：确保服务已启动，执行 `sql/01_schema.sql`（建库建表）；
+- 或使用项目自带的本地实例（端口 3307，root 无密码，不影响系统 3306）：
+
+```powershell
+.\scripts\dev-mysql.ps1 -Action init     # 首次：初始化数据目录
+.\scripts\dev-mysql.ps1 -Action start    # 启动
+.\scripts\dev-mysql.ps1 -Action load     # 导入 01_schema.sql / 02_seed.sql
+```
+
+**2. 配置并启动后端**
+
+```powershell
+cd server
+Copy-Item .env.example .env
+# 按需修改 .env：本地 3307 实例填 DB_PORT=3307、DB_PASSWORD 留空
+npm install
+npm start            # 默认 http://localhost:3000（以 .env 的 PORT 为准）
+```
+
+**3. 启动前端**
 
 ```powershell
 cd web
@@ -54,13 +83,7 @@ npm install
 npm run dev          # 打开 http://localhost:5173
 ```
 
-后端用于数据持久化与同步，**建议一并启动**（前端已通过 Vite 代理访问 `/api`）；不启动后端时应用以「离线本地缓存」模式运行，数据仅存浏览器：
-
-```powershell
-cd server
-npm install
-npm start            # http://localhost:3000
-```
+前端通过 Vite 代理访问 `/api`，默认代理到 `http://localhost:3000`；后端换端口时用 `VITE_API_TARGET` 指定，例如 `$env:VITE_API_TARGET="http://localhost:3100"; npm run dev`。
 
 ## 构建与生产运行
 
@@ -71,7 +94,7 @@ cd ..\server
 npm start            # Express 托管 web/dist，打开 http://localhost:3000
 ```
 
-自检：`curl http://localhost:3000/api/health` 应返回 `{"status":"up","storage":"server-file","records":0,...}`。
+自检：`curl http://localhost:3000/api/health` 应返回 `{"status":"up","storage":"mysql","records":N,...}`。
 
 ## 单元测试
 
@@ -85,7 +108,7 @@ npm run test:watch   # 监听模式
 
 ## 数据与备份
 
-- 记录**双层存储**：浏览器 localStorage（缓存，离线可用）+ 服务端 `server/data/journal.json`（权威，清缓存 / 换浏览器都能恢复）。
+- 记录**双层存储**：浏览器 localStorage（缓存，离线可用）+ 服务端 MySQL（权威，清缓存 / 换浏览器都能恢复）。
 - 启动时自动同步：本地与服务端按「更新时间较新者」合并，离线期间的删除也会在恢复后生效。
 - 右上角状态提示当前同步状态：`已同步 · N 条` / `离线 · 本地缓存`（点击可重新同步）。
 - 仍建议定期在「列表页 → 导出 JSON」做离线备份；换机器时也可用「导入 JSON」恢复。

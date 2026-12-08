@@ -19,7 +19,12 @@ export default [
     },
   },
   {
-    files: ['server/src/**/*.js', 'scripts/**/*.{js,mjs}'],
+    files: [
+      'server/src/**/*.js',
+      'scripts/**/*.{js,mjs}',
+      'web/vite.config.js',
+      'web/vitest.config.js',
+    ],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

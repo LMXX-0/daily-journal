@@ -48,3 +48,11 @@ export function replaceRecords(records) {
 export function deleteRecord(id) {
   return request(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+/** 调用大模型生成正文摘要（服务端未配置模型时会降级为规则摘要） */
+export function summarizeContent(content) {
+  return request('/api/ai/summarize', {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
