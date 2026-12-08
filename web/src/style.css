@@ -1,11 +1,56 @@
 :root {
+  /* 主题主色：由 html[data-theme] 覆盖 */
+  --theme-accent: #409eff;
+
   --page-bg: #f4f6f9;
   --page-surface: #ffffff;
   --page-text: #303133;
   --page-text-secondary: #8a93a0;
   --page-border: #e4e7ed;
-  --page-accent-soft: #ecf5ff;
   --page-hover: #f0f2f5;
+
+  /* 浅色底：主色与卡片底色混合，深色模式下会自动跟着变 */
+  --page-accent-soft: color-mix(in srgb, var(--theme-accent) 12%, var(--page-surface));
+
+  /* Element Plus 主色随主题走（深浅用 color-mix 推导，免去逐个色阶） */
+  --el-color-primary: var(--theme-accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--theme-accent) 70%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--theme-accent) 50%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--theme-accent) 30%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--theme-accent) 20%, #fff);
+  --el-color-primary-light-9: color-mix(in srgb, var(--theme-accent) 10%, #fff);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--theme-accent) 80%, #000);
+}
+
+/* ---------- 可选主题（浅色模式） ---------- */
+html[data-theme='mist'] {
+  --theme-accent: #3b82f6;
+  --page-bg: linear-gradient(135deg, #eef4ff 0%, #e9f7f3 100%);
+  --page-hover: #eaf1fb;
+}
+
+html[data-theme='sunrise'] {
+  --theme-accent: #f59e0b;
+  --page-bg: linear-gradient(135deg, #fff6ea 0%, #ffeef1 100%);
+  --page-hover: #fbf1e6;
+}
+
+html[data-theme='mint'] {
+  --theme-accent: #10b981;
+  --page-bg: linear-gradient(135deg, #eefaf5 0%, #eaf6ff 100%);
+  --page-hover: #e9f6f0;
+}
+
+html[data-theme='dusk'] {
+  --theme-accent: #8b5cf6;
+  --page-bg: linear-gradient(135deg, #f4f0ff 0%, #eef3ff 100%);
+  --page-hover: #f0eefa;
+}
+
+html[data-theme='graphite'] {
+  --theme-accent: #64748b;
+  --page-bg: linear-gradient(135deg, #f6f7f9 0%, #edf0f4 100%);
+  --page-hover: #eef1f5;
 }
 
 html.dark {
@@ -14,7 +59,6 @@ html.dark {
   --page-text: #e6e8eb;
   --page-text-secondary: #a7adb6;
   --page-border: #3a3f46;
-  --page-accent-soft: #1f2d3d;
   --page-hover: #2f333a;
 
   /* 同步提亮 Element Plus 深色变量，避免卡片与弹窗发黑 */
@@ -31,6 +75,14 @@ html.dark {
   --el-text-color-regular: #c9ced6;
   --el-text-color-secondary: #a7adb6;
   --el-text-color-placeholder: #7d848d;
+
+  /* 深色下主色色阶改为往深色混，保持对比 */
+  --el-color-primary-light-3: color-mix(in srgb, var(--theme-accent) 72%, #1b1d21);
+  --el-color-primary-light-5: color-mix(in srgb, var(--theme-accent) 58%, #1b1d21);
+  --el-color-primary-light-7: color-mix(in srgb, var(--theme-accent) 40%, #1b1d21);
+  --el-color-primary-light-8: color-mix(in srgb, var(--theme-accent) 30%, #1b1d21);
+  --el-color-primary-light-9: color-mix(in srgb, var(--theme-accent) 20%, #1b1d21);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--theme-accent) 82%, #fff);
 }
 
 * {

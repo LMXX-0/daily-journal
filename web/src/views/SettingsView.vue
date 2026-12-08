@@ -5,6 +5,28 @@
     <el-tabs v-model="settingsTab" class="settings-tabs">
       <el-tab-pane label="编辑与阅读" name="edit">
         <el-card class="settings-card">
+          <template #header>外观主题</template>
+          <div class="settings-form">
+            <p class="settings-tip">
+              换一套配色与背景（纯色或渐变），深浅色模式独立生效；选中的主题会记住。
+            </p>
+            <div class="theme-grid">
+              <button
+                v-for="item in THEMES"
+                :key="item.key"
+                type="button"
+                class="theme-item"
+                :class="{ 'is-active': colorTheme === item.key }"
+                @click="setColorTheme(item.key)"
+              >
+                <span class="theme-item__swatch" :style="{ background: item.preview }" />
+                <span class="theme-item__label">{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card class="settings-card">
           <template #header>基础</template>
           <div class="settings-row">
             <div class="settings-row__label">
@@ -356,6 +378,7 @@ import {
   setTemplate,
 } from '../store/settings'
 import { MD_FEATURES } from '../utils/md-features'
+import { THEMES, colorTheme, setColorTheme } from '../store/theme'
 import { applyImport, exportRecordsFile, previewImportText, readImportText } from '../store/backup'
 import {
   fetchAiConfig,
@@ -787,6 +810,50 @@ async function testStorageConnection() {
   font-size: 12px;
   color: var(--page-text-secondary);
   line-height: 1.6;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.theme-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--page-border);
+  border-radius: 10px;
+  background: var(--page-surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.theme-item:hover {
+  border-color: var(--el-color-primary);
+}
+
+.theme-item.is-active {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 0 0 2px var(--page-accent-soft);
+}
+
+.theme-item__swatch {
+  height: 40px;
+  border-radius: 7px;
+}
+
+.theme-item__label {
+  font-size: 12px;
+  color: var(--page-text-secondary);
+  text-align: center;
+}
+
+.theme-item.is-active .theme-item__label {
+  color: var(--el-color-primary);
 }
 
 .settings-divider {
