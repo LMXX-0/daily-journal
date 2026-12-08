@@ -75,13 +75,18 @@
           关闭某项后，预览与阅读页不再渲染该标签（已写的内容不受影响，重新开启即可恢复）。
         </p>
         <div class="md-tags">
-          <div v-for="item in mdFeatures" :key="item.key" class="md-tags__item">
-            <span>{{ item.label }}</span>
+          <div
+            v-for="item in mdFeatures"
+            :key="item.key"
+            class="md-tags__item"
+            :class="{ 'is-off': !appSettings.mdTags[item.key] }"
+          >
             <el-switch
               :model-value="appSettings.mdTags[item.key]"
               size="small"
               @change="(value) => setMdTag(item.key, value)"
             />
+            <span class="md-tags__label">{{ item.label }}</span>
           </div>
         </div>
         <div class="settings-actions">
@@ -600,16 +605,38 @@ async function testStorageConnection() {
 
 .md-tags {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 8px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
 }
 
 .md-tags__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  padding: 6px 10px;
+  border: 1px dashed var(--page-border);
+  border-radius: 8px;
   font-size: 13px;
+  color: var(--page-text);
+  background: var(--page-surface);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.md-tags__item:hover {
+  border-color: var(--el-color-primary);
+  background: var(--page-hover);
+}
+
+.md-tags__item.is-off {
+  border-style: solid;
+  color: var(--page-text-secondary);
+}
+
+.md-tags__label {
+  line-height: 1.2;
 }
 
 .settings-actions {
