@@ -277,4 +277,31 @@ function onDayClick(cell) {
   color: var(--page-text-secondary);
   font-size: 13px;
 }
+
+@media (max-width: 560px) {
+  .calendar-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .month-nav {
+    justify-content: space-between;
+  }
+
+  .calendar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .calendar-actions .el-button {
+    flex: 1;
+    margin-left: 0;
+  }
+
+  .stats {
+    gap: 12px;
+    font-size: 13px;
+  }
+}
 </style>

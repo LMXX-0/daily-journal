@@ -261,18 +261,27 @@ onMounted(resync)
   }
 
   .app-header__left {
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
   .app-nav__item {
-    padding: 5px 8px;
+    padding: 4px 8px;
     font-size: 13px;
+  }
+
+  .app-header__right {
+    gap: 4px;
   }
 
   .sync-status {
     font-size: 12px;
     padding: 3px 8px;
+  }
+
+  /* 同步正常时隐藏徽标，保持顶栏干净；离线/同步中才显示 */
+  .sync-status.synced {
+    display: none;
   }
 
   .sync-count {

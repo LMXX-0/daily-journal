@@ -12,13 +12,28 @@
         <el-option v-for="tag in allTags" :key="tag" :label="tag" :value="tag" />
       </el-select>
       <div class="toolbar__actions">
-        <el-button :loading="syncing" @click="manualSync">立即同步</el-button>
-        <el-button @click="openTrash">
+        <el-button :loading="syncing" class="act-desktop" @click="manualSync">立即同步</el-button>
+        <el-button class="act-desktop" @click="openTrash">
           最近删除<span v-if="trashList.length">({{ trashList.length }})</span>
         </el-button>
-        <el-button @click="onExport">导出 JSON</el-button>
-        <el-button @click="triggerImport">导入 JSON</el-button>
-        <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
+        <el-button class="act-desktop" @click="onExport">导出 JSON</el-button>
+        <el-button class="act-desktop" @click="triggerImport">导入 JSON</el-button>
+        <el-dropdown class="act-mobile" trigger="click" @command="onMoreCommand">
+          <el-button>更多</el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="sync">立即同步</el-dropdown-item>
+              <el-dropdown-item command="trash">
+                最近删除{{ trashList.length ? `(${trashList.length})` : '' }}
+              </el-dropdown-item>
+              <el-dropdown-item command="export">导出 JSON</el-dropdown-item>
+              <el-dropdown-item command="import">导入 JSON</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-button type="primary" class="act-primary" @click="$router.push('/edit')">
+          写今日记录
+        </el-button>
       </div>
     </div>
 
@@ -275,6 +290,13 @@ function clearTrashAll() {
   ElMessage.success('回收站已清空')
 }
 
+function onMoreCommand(command) {
+  if (command === 'sync') manualSync()
+  else if (command === 'trash') openTrash()
+  else if (command === 'export') onExport()
+  else if (command === 'import') triggerImport()
+}
+
 async function manualSync() {
   syncing.value = true
   try {
@@ -386,6 +408,10 @@ async function doImport(mode) {
   gap: 10px;
   margin-left: auto;
   flex-wrap: wrap;
+}
+
+.act-mobile {
+  display: none;
 }
 
 .records {
@@ -519,17 +545,44 @@ async function doImport(mode) {
 }
 
 @media (max-width: 560px) {
+  .toolbar {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
   .toolbar__search {
+    min-width: 0;
     max-width: none;
+    flex: 1 1 60%;
   }
 
   .toolbar__tag {
-    width: 100%;
+    width: 108px;
+    flex: 0 0 auto;
   }
 
   .toolbar__actions {
     margin-left: 0;
     width: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .act-desktop {
+    display: none;
+  }
+
+  .act-mobile {
+    display: inline-flex;
+    flex: 1 1 auto;
+  }
+
+  .act-mobile .el-button {
+    width: 100%;
+  }
+
+  .act-primary {
+    flex: 2 1 auto;
   }
 }
 </style>
