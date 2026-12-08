@@ -5,13 +5,7 @@ import globals from 'globals'
 
 export default [
   {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '.husky/**',
-      '.github/**',
-      'server/data/**',
-    ],
+    ignores: ['**/node_modules/**', '**/dist/**', '.husky/**', '.github/**', 'server/data/**'],
   },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],

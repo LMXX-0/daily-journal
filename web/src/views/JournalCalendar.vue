@@ -17,7 +17,7 @@
             <el-radio-button value="week">周</el-radio-button>
           </el-radio-group>
           <el-button @click="goToday">今天</el-button>
-          <el-button :loading="reportDialog.loading" @click="openReport">
+          <el-button :loading="report.loading" @click="openReport">
             {{ viewMode === 'week' ? 'AI 周报' : 'AI 月报' }}
           </el-button>
           <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
@@ -69,28 +69,37 @@
       <p class="calendar-hint">点击有记录的日期可查看全文；点击空白日期可新建当天记录。</p>
     </el-card>
 
-    <el-dialog v-model="reportDialog.visible" :title="reportTitle" width="520px" align-center>
-      <p v-if="reportDialog.loading" class="report-meta">生成中…</p>
-      <p v-else-if="reportDialog.count" class="report-meta">
-        共 {{ reportDialog.count }} 篇记录<span v-if="reportDialog.degraded"> · 规则摘要</span>
-      </p>
-      <pre class="report-text">{{ reportDialog.text }}</pre>
-      <template #footer>
-        <el-button @click="reportDialog.visible = false">关闭</el-button>
-        <el-button
-          type="primary"
-          :disabled="!reportDialog.text || reportDialog.loading"
-          @click="saveReport"
-        >
-          保存到今日记录
-        </el-button>
-      </template>
-    </el-dialog>
+    <div v-if="report.visible" ref="reportEl" class="report-block">
+      <el-card class="report-card" shadow="never">
+        <div class="report-head">
+          <span class="report-title">{{ reportTitle }}</span>
+          <div class="report-actions">
+            <el-button size="small" :loading="report.loading" @click="loadReport">
+              重新生成
+            </el-button>
+            <el-button
+              size="small"
+              type="primary"
+              :disabled="!report.text || report.loading"
+              @click="saveReport"
+            >
+              保存到今日记录
+            </el-button>
+            <el-button size="small" @click="report.visible = false">收起</el-button>
+          </div>
+        </div>
+        <p v-if="report.loading" class="report-meta">生成中…</p>
+        <p v-else class="report-meta">
+          共 {{ report.count }} 篇记录<span v-if="report.degraded"> · 规则摘要</span>
+        </p>
+        <pre class="report-text">{{ report.text }}</pre>
+      </el-card>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { listRecords, upsertAndSync } from '../store/journal'
@@ -106,13 +115,14 @@ const now = new Date()
 const viewMode = ref('month')
 const cursor = ref(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 const records = ref([])
-const reportDialog = reactive({
+const report = reactive({
   visible: false,
   loading: false,
   text: '',
   count: 0,
   degraded: false,
 })
+const reportEl = ref(null)
 
 const year = computed(() => cursor.value.getFullYear())
 const month = computed(() => cursor.value.getMonth())
@@ -221,32 +231,42 @@ const reportTitle = computed(() =>
   viewMode.value === 'week' ? `AI 周报 · ${period.value.label}` : `AI 月报 · ${period.value.label}`
 )
 
-async function openReport() {
-  reportDialog.visible = true
-  reportDialog.loading = true
-  reportDialog.text = ''
-  reportDialog.count = 0
-  reportDialog.degraded = false
+async function loadReport() {
+  report.loading = true
+  report.text = ''
+  report.count = 0
+  report.degraded = false
   try {
     const result = await generateReport(period.value.from, period.value.to, period.value.label)
-    reportDialog.count = Number(result.count) || 0
-    reportDialog.degraded = Boolean(result.degraded)
-    reportDialog.text = result.report || '这段时间还没有记录。'
+    report.count = Number(result.count) || 0
+    report.degraded = Boolean(result.degraded)
+    report.text = result.report || '这段时间还没有记录。'
   } catch (err) {
-    reportDialog.text = `生成失败：${err.message}`
+    report.text = `生成失败：${err.message}`
   } finally {
-    reportDialog.loading = false
+    report.loading = false
   }
 }
 
+async function openReport() {
+  report.visible = true
+  await loadReport()
+  nextTick(() => reportEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+
+// 切换周/月或翻看其它周期时，已展开的报告跟着刷新
+watch(period, () => {
+  if (report.visible) loadReport()
+})
+
 async function saveReport() {
-  if (!reportDialog.text) return
+  if (!report.text) return
   const todayValue = formatDate(new Date())
   const existing = records.value.find((record) => record.date === todayValue)
   const heading = viewMode.value === 'week' ? '本周小结（AI）' : '本月小结（AI）'
   const content = existing
-    ? `${String(existing.content || '').trimEnd()}\n\n## ${heading}\n\n${reportDialog.text}\n`
-    : `## ${heading}\n\n${reportDialog.text}\n`
+    ? `${String(existing.content || '').trimEnd()}\n\n## ${heading}\n\n${report.text}\n`
+    : `## ${heading}\n\n${report.text}\n`
   const result = await upsertAndSync({
     id: existing?.id,
     date: todayValue,
@@ -259,7 +279,7 @@ async function saveReport() {
     return
   }
   load()
-  reportDialog.visible = false
+  report.visible = false
   ElMessage.success(result.synced ? '已保存到今日记录' : '已保存到本地（服务器不可用）')
 }
 
@@ -469,12 +489,39 @@ function onDayClick(cell) {
   font-size: 13px;
 }
 
+.report-block {
+  margin-top: 16px;
+}
+
+.report-card {
+  border-radius: 12px;
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.report-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.report-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .report-meta {
   margin: 0 0 8px;
   color: var(--page-text-secondary);
   font-size: 13px;
 }
-
 .report-text {
   margin: 0;
   max-height: 320px;
