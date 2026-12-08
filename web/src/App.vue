@@ -170,7 +170,7 @@
                 <el-input
                   v-model="storageForm.publicBaseUrl"
                   size="small"
-                  placeholder="可选，如 https://cdn.example.com"
+                  placeholder="留空则自动用 https://<bucket>.<Endpoint 主机>"
                 />
               </div>
               <div class="settings-actions">
@@ -420,8 +420,9 @@ async function testStorageConnection() {
       accessKeyId: storageForm.accessKeyId,
       secretAccessKey: storageForm.secretAccessKey,
     })
-    if (result.ok) ElMessage.success(result.message || '存储连接成功')
-    else ElMessage.error(result.message || '存储连接失败')
+    if (!result.ok) ElMessage.error(result.message || '存储连接失败')
+    else if (result.warning) ElMessage.warning(result.warning)
+    else ElMessage.success(result.message || '存储连接成功')
   } catch (err) {
     ElMessage.error(`测试失败：${err.message}`)
   } finally {
