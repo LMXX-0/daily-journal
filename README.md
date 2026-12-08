@@ -134,12 +134,14 @@ npm run test:watch   # 监听模式
 
 ## 演示数据（demo/）
 
-`demo/` 是一套可直接导入的测试数据：
+`demo/` 是一套可直接导入的测试数据，覆盖 100 天（2026-07-20 ~ 2026-12-08）：
 
-- `demo/images/01..10.png`：10 张示例图片，由 `scripts/gen-demo-data.py` 生成（可重复执行覆盖）；
-- `demo/records.json`：**35 条**记录（2026-08-15 ~ 2026-10-22，标签含「示例」，其中 10 条带图片）。
+- `demo/records.json`：**100 条**记录，正文 21 ~ 256 字（整体落在 10 ~ 300 字区间）：64 条纯文字 + 36 条 Markdown（标题 / 列表 / 引用 / 代码块 / 图片混排），其中 24 条带配图，标签均含「示例」；
+- `demo/images/01..24.png`：24 张 800×450 示例配图，由 `scripts/gen-demo-data.py` 用 Pillow 本地生成（渐变 + 标题 + 副标题 + 编号），不依赖外部图床，可重复执行覆盖。
 
-导入方式：**设置 → 基础 → 导入 JSON**，选择 `demo/records.json` → 合并导入。
+内容参考微博、小红书、豆瓣、V2EX 等平台公开的日常记录语感**原创改写**（非逐字抓取），涵盖工作、阅读、运动、做饭、旅行、情绪、复盘等主题，便于测试列表、日历、Markdown 渲染、阅读页和 AI 周报/月报。
+
+导入方式：**设置 → 基础 → 导入 JSON**，选择 `demo/records.json` → 合并导入（同一天已有记录时按 `id`/日期合并，保留较新者）。
 图片走服务器 `/demo/images/...` 静态路由（`server/src/index.js` 中注册），无需额外配置。
 
 ## 设置（AI 模型 / 图片存储）
@@ -183,4 +185,4 @@ git push -u origin main
 - 同步模型：`GET /api/records` 拉取、`PUT /api/records` 合并写穿、`DELETE /api/records/:id` 删除、`POST /api/records/replace` 全量替换。
 - 前端 Element Plus **按需引入**（`unplugin-vue-components`），新增 `<el-*>` 组件无需手动注册；程序式 `ElMessage` / `ElMessageBox` 的样式在 `main.js` 显式引入。
 - 路由**懒加载**：编辑页组件进入时才加载，首屏只加载列表页所需组件。
-- 后端保持轻量：文件存储，不引入数据库。
+- 后端保持轻量：MySQL 为权威存储，用 `mysql2` 连接池直接写 SQL，不引入 ORM。
