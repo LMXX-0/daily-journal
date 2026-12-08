@@ -43,6 +43,18 @@ CREATE TABLE IF NOT EXISTS app_setting (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 `
 
+const REPORT_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS journal_report (
+  id VARCHAR(64) NOT NULL,
+  period_type VARCHAR(8) NOT NULL,
+  period_key VARCHAR(16) NOT NULL,
+  content MEDIUMTEXT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_period (period_type, period_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+`
+
 /** 老库补列：缺列时 ALTER（幂等）。 */
 async function ensureColumn(table, column, definition) {
   const [rows] = await pool.query(
@@ -70,6 +82,7 @@ export async function initDb() {
   pool = mysql.createPool({ ...base, database: dbName })
   await pool.query(RECORD_TABLE_SQL)
   await pool.query(SETTING_TABLE_SQL)
+  await pool.query(REPORT_TABLE_SQL)
   await ensureColumn('journal_record', 'summary', 'MEDIUMTEXT NULL DEFAULT NULL')
   return pool
 }

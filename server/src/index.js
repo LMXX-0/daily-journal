@@ -8,11 +8,13 @@ import { fileURLToPath } from 'node:url'
 import { initDb } from './db.js'
 import {
   countRecords,
+  getReport,
   listRecords,
   listRecordsBetween,
   mergeRecords,
   removeOne,
   replaceAll,
+  saveReport,
 } from './repo.js'
 import {
   getAiConfig,
@@ -193,6 +195,48 @@ app.post(
     }
     const records = await listRecordsBetween(from, to)
     res.json(await generateReport(records, label, await getAiConfig()))
+  })
+)
+
+// ---- 周报 / 月报：按周期存取（手动生成，可编辑后保存）----
+function parseReportParams(req) {
+  const type = String(req.params.type || '')
+  const key = String(req.params.key || '')
+  if (type !== 'week' && type !== 'month') return null
+  if (!/^\d{4}-(W\d{2}|\d{2})$/.test(key)) return null
+  return { type, key }
+}
+
+app.get(
+  '/api/reports/:type/:key',
+  asyncHandler(async (req, res) => {
+    const params = parseReportParams(req)
+    if (!params) {
+      res.status(400).json({ message: '参数不合法' })
+      return
+    }
+    const saved = await getReport(params.type, params.key)
+    res.json({
+      type: params.type,
+      key: params.key,
+      content: saved ? saved.content : '',
+      updatedAt: saved ? saved.updatedAt : 0,
+    })
+  })
+)
+
+app.put(
+  '/api/reports/:type/:key',
+  asyncHandler(async (req, res) => {
+    const params = parseReportParams(req)
+    if (!params) {
+      res.status(400).json({ message: '参数不合法' })
+      return
+    }
+    const content =
+      typeof req.body?.content === 'string' ? req.body.content.slice(0, MAX_CONTENT) : ''
+    const saved = await saveReport(params.type, params.key, content)
+    res.json({ type: params.type, key: params.key, ...saved })
   })
 )
 

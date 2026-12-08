@@ -1,4 +1,4 @@
-﻿import { getPool } from './db.js'
+import { getPool } from './db.js'
 
 function rowToRecord(row) {
   let tags = []
@@ -136,4 +136,29 @@ export async function setSetting(key, value) {
     'INSERT INTO app_setting (k, v, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE v=VALUES(v), updated_at=VALUES(updated_at)',
     [key, value, Date.now()]
   )
+}
+
+// ---- 周报 / 月报（按周期保存）----
+
+function reportId(periodType, periodKey) {
+  return `${periodType}:${periodKey}`
+}
+
+export async function getReport(periodType, periodKey) {
+  const [rows] = await getPool().query(
+    'SELECT content, updated_at FROM journal_report WHERE id = ?',
+    [reportId(periodType, periodKey)]
+  )
+  if (!rows.length) return null
+  return { content: rows[0].content || '', updatedAt: Number(rows[0].updated_at) || 0 }
+}
+
+export async function saveReport(periodType, periodKey, content) {
+  const updatedAt = Date.now()
+  await getPool().query(
+    'INSERT INTO journal_report (id, period_type, period_key, content, updated_at) VALUES (?, ?, ?, ?, ?) ' +
+      'ON DUPLICATE KEY UPDATE content=VALUES(content), updated_at=VALUES(updated_at)',
+    [reportId(periodType, periodKey), periodType, periodKey, content, updatedAt]
+  )
+  return { content, updatedAt }
 }

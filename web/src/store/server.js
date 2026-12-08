@@ -72,3 +72,16 @@ export function generateReport(from, to, label) {
     body: JSON.stringify({ from, to, label }),
   })
 }
+
+/** 读取某个周期已保存的报告（week: 2026-W50 / month: 2026-12） */
+export function fetchSavedReport(periodType, periodKey) {
+  return request(`/api/reports/${periodType}/${periodKey}`)
+}
+
+/** 保存某个周期的报告（可编辑后保存） */
+export function saveReportContent(periodType, periodKey, content) {
+  return request(`/api/reports/${periodType}/${periodKey}`, {
+    method: 'PUT',
+    body: JSON.stringify({ content }),
+  })
+}

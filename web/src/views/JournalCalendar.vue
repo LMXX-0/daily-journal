@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="calendar-page">
     <el-card class="calendar-card" shadow="never">
       <div class="calendar-head">
@@ -74,25 +74,41 @@
         <div class="report-head">
           <span class="report-title">{{ reportTitle }}</span>
           <div class="report-actions">
-            <el-button size="small" :loading="report.loading" @click="loadReport">
-              重新生成
+            <el-button
+              size="small"
+              :loading="report.generating"
+              :disabled="report.loading"
+              @click="generate"
+            >
+              {{ report.text.trim() ? '重新生成' : '生成' }}
             </el-button>
             <el-button
               size="small"
               type="primary"
-              :disabled="!report.text || report.loading"
-              @click="saveReport"
+              :disabled="report.loading || report.generating || !report.dirty"
+              @click="saveReportText"
             >
-              保存到今日记录
+              保存
             </el-button>
             <el-button size="small" @click="report.visible = false">收起</el-button>
           </div>
         </div>
-        <p v-if="report.loading" class="report-meta">生成中…</p>
-        <p v-else class="report-meta">
-          共 {{ report.count }} 篇记录<span v-if="report.degraded"> · 规则摘要</span>
+        <p class="report-meta">
+          <template v-if="report.loading">加载中…</template>
+          <template v-else>
+            共 {{ report.count }} 篇记录<span v-if="report.degraded"> · 规则摘要</span>
+            <span v-if="report.dirty"> · 未保存</span>
+            <span v-else-if="report.savedAt"> · 已保存</span>
+          </template>
         </p>
-        <pre class="report-text">{{ report.text }}</pre>
+        <el-input
+          v-model="report.text"
+          type="textarea"
+          :rows="8"
+          class="report-text"
+          placeholder="点「生成」用 AI 汇总这段时间的记录，也可以直接手动写，写完点「保存」。"
+          @input="report.dirty = true"
+        />
       </el-card>
     </div>
   </div>
@@ -102,9 +118,9 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { listRecords, upsertAndSync } from '../store/journal'
+import { listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
-import { generateReport } from '../store/server'
+import { fetchSavedReport, generateReport, saveReportContent } from '../store/server'
 import { formatDate, todayString } from '../utils/date'
 
 const router = useRouter()
@@ -118,9 +134,12 @@ const records = ref([])
 const report = reactive({
   visible: false,
   loading: false,
+  generating: false,
   text: '',
   count: 0,
   degraded: false,
+  dirty: false,
+  savedAt: 0,
 })
 const reportEl = ref(null)
 
@@ -231,18 +250,27 @@ const reportTitle = computed(() =>
   viewMode.value === 'week' ? `AI 周报 · ${period.value.label}` : `AI 月报 · ${period.value.label}`
 )
 
-async function loadReport() {
+const periodKey = computed(() => {
+  if (viewMode.value === 'week') {
+    const { year: weekYear, week } = isoWeekInfo(cursor.value)
+    return { type: 'week', key: `${weekYear}-W${String(week).padStart(2, '0')}` }
+  }
+  return { type: 'month', key: `${year.value}-${String(month.value + 1).padStart(2, '0')}` }
+})
+
+/** 打开面板时只读取已保存的报告，不自动调用大模型 */
+async function loadSavedReport() {
   report.loading = true
-  report.text = ''
-  report.count = 0
+  report.dirty = false
   report.degraded = false
+  report.savedAt = 0
+  report.count = rangeCount.value
   try {
-    const result = await generateReport(period.value.from, period.value.to, period.value.label)
-    report.count = Number(result.count) || 0
-    report.degraded = Boolean(result.degraded)
-    report.text = result.report || '这段时间还没有记录。'
+    const saved = await fetchSavedReport(periodKey.value.type, periodKey.value.key)
+    report.text = saved?.content || ''
+    report.savedAt = Number(saved?.updatedAt) || 0
   } catch (err) {
-    report.text = `生成失败：${err.message}`
+    report.text = ''
   } finally {
     report.loading = false
   }
@@ -250,38 +278,45 @@ async function loadReport() {
 
 async function openReport() {
   report.visible = true
-  await loadReport()
+  await loadSavedReport()
   nextTick(() => reportEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
-// 切换周/月或翻看其它周期时，已展开的报告跟着刷新
-watch(period, () => {
-  if (report.visible) loadReport()
-})
+/** 手动生成：只有点这个按钮才会调用大模型 */
+async function generate() {
+  report.generating = true
+  try {
+    const result = await generateReport(period.value.from, period.value.to, period.value.label)
+    report.count = Number(result.count) || report.count
+    report.degraded = Boolean(result.degraded)
+    report.text = result.report || ''
+    report.dirty = true
+  } catch (err) {
+    ElMessage.error(`生成失败：${err.message}`)
+  } finally {
+    report.generating = false
+  }
+}
 
-async function saveReport() {
-  if (!report.text) return
-  const todayValue = formatDate(new Date())
-  const existing = records.value.find((record) => record.date === todayValue)
-  const heading = viewMode.value === 'week' ? '本周小结（AI）' : '本月小结（AI）'
-  const content = existing
-    ? `${String(existing.content || '').trimEnd()}\n\n## ${heading}\n\n${report.text}\n`
-    : `## ${heading}\n\n${report.text}\n`
-  const result = await upsertAndSync({
-    id: existing?.id,
-    date: todayValue,
-    title: existing?.title || heading,
-    content,
-    tags: existing?.tags && existing.tags.length ? existing.tags : ['AI'],
-  })
-  if (!result.saved) {
-    ElMessage.error(result.error?.message || '保存失败')
+async function saveReportText() {
+  if (!report.text.trim()) {
+    ElMessage.warning('报告为空，没什么可保存的')
     return
   }
-  load()
-  report.visible = false
-  ElMessage.success(result.synced ? '已保存到今日记录' : '已保存到本地（服务器不可用）')
+  try {
+    const saved = await saveReportContent(periodKey.value.type, periodKey.value.key, report.text)
+    report.savedAt = Number(saved?.updatedAt) || Date.now()
+    report.dirty = false
+    ElMessage.success('报告已保存')
+  } catch (err) {
+    ElMessage.error(`保存失败：${err.message}`)
+  }
 }
+
+// 切换周/月或翻周期时，重新读取该周期已保存的报告（不自动生成）
+watch(period, () => {
+  if (report.visible) loadSavedReport()
+})
 
 // 从今天（若今天未记录则从昨天）向前数连续有记录的天数
 const streak = computed(() => {
@@ -523,16 +558,19 @@ function onDayClick(cell) {
   font-size: 13px;
 }
 .report-text {
-  margin: 0;
-  max-height: 320px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  line-height: 1.7;
+  width: 100%;
+}
+
+.report-text :deep(.el-textarea__inner) {
   font-family: inherit;
-  background: var(--page-hover);
-  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.7;
   padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--page-hover);
+  box-shadow: none;
+  resize: vertical;
 }
 
 @media (max-width: 560px) {
