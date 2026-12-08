@@ -1,17 +1,41 @@
-<template>
+﻿<template>
   <div class="day-page">
     <el-card class="day-card" shadow="never">
       <div class="day-head">
         <div class="day-nav">
           <el-button circle aria-label="前一天" @click="shift(-1)">‹</el-button>
-          <el-date-picker
-            v-model="dateModel"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :clearable="false"
-            size="default"
-            class="day-picker"
-          />
+          <div class="day-date-wrap">
+            <el-button class="day-date-btn" @click="openPicker">{{ dateModel }}</el-button>
+            <div v-if="pickerOpen" class="picker-mask" @click="pickerOpen = false" />
+            <div v-if="pickerOpen" class="day-panel" @click.stop>
+              <div class="day-panel__head">
+                <button type="button" class="picker-nav" @click="shiftMonth(-1)">‹</button>
+                <span class="picker-title">{{ pickerYear }} 年 {{ pickerMonth + 1 }} 月</span>
+                <button type="button" class="picker-nav" @click="shiftMonth(1)">›</button>
+              </div>
+              <div class="picker-weekdays">
+                <span v-for="weekday in weekdays" :key="weekday">{{ weekday }}</span>
+              </div>
+              <div class="picker-grid">
+                <template v-for="(cell, index) in pickerCells" :key="index">
+                  <span v-if="!cell" class="picker-blank" />
+                  <button
+                    v-else
+                    type="button"
+                    class="picker-cell"
+                    :class="{
+                      'has-record': recordDates.has(cell.date),
+                      'is-today': cell.date === today,
+                      'is-selected': cell.date === dateModel,
+                    }"
+                    @click="pickDate(cell.date)"
+                  >
+                    {{ cell.day }}
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
           <el-button circle aria-label="后一天" @click="shift(1)">›</el-button>
           <el-button v-if="!isToday" size="small" class="day-today" @click="goToday"
             >今天</el-button
@@ -59,7 +83,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getRecordByDate } from '../store/journal'
+import { getRecordByDate, listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
 import { renderMarkdown } from '../utils/markdown'
@@ -70,9 +94,17 @@ const router = useRouter()
 
 const today = todayString()
 const record = ref(null)
+const records = ref([])
 const dateModel = ref(today)
 
+const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+const pickerOpen = ref(false)
+const pickerYear = ref(Number(today.slice(0, 4)))
+const pickerMonth = ref(Number(today.slice(5, 7)) - 1)
+
 const isToday = computed(() => dateModel.value === today)
+
+const recordDates = computed(() => new Set(records.value.map((item) => item.date)))
 
 const dateLabel = computed(() => {
   const [y, m, d] = dateModel.value.split('-').map(Number)
@@ -86,7 +118,38 @@ const rendered = computed(() => (record.value ? renderMarkdown(record.value.cont
 function load() {
   const param = typeof route.params.date === 'string' ? route.params.date : ''
   dateModel.value = /^\d{4}-\d{2}-\d{2}$/.test(param) ? param : today
+  records.value = listRecords()
   record.value = getRecordByDate(dateModel.value) || null
+}
+
+// ---- 自绘日期选择面板：今天深色 / 有记录浅色 / 无记录白色 / 当前查看圆环 ----
+function openPicker() {
+  const [year, month] = dateModel.value.split('-').map(Number)
+  pickerYear.value = year
+  pickerMonth.value = month - 1
+  pickerOpen.value = !pickerOpen.value
+}
+
+const pickerCells = computed(() => {
+  const first = new Date(pickerYear.value, pickerMonth.value, 1)
+  const daysInMonth = new Date(pickerYear.value, pickerMonth.value + 1, 0).getDate()
+  const list = []
+  for (let i = 0; i < first.getDay(); i += 1) list.push(null)
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    list.push({ day, date: formatDate(new Date(pickerYear.value, pickerMonth.value, day)) })
+  }
+  return list
+})
+
+function shiftMonth(delta) {
+  const next = new Date(pickerYear.value, pickerMonth.value + delta, 1)
+  pickerYear.value = next.getFullYear()
+  pickerMonth.value = next.getMonth()
+}
+
+function pickDate(value) {
+  setDate(value)
+  pickerOpen.value = false
 }
 
 function setDate(value) {
@@ -141,8 +204,126 @@ watch(() => syncState.version, load)
   flex-wrap: wrap;
 }
 
-.day-picker {
-  width: 150px;
+.day-date-wrap {
+  position: relative;
+}
+
+.day-date-btn {
+  min-width: 128px;
+}
+
+.picker-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.day-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 41;
+  width: 288px;
+  padding: 12px;
+  border: 1px solid var(--page-border);
+  border-radius: 12px;
+  background: var(--page-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.day-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.picker-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.picker-nav {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--page-border);
+  border-radius: 8px;
+  background: var(--page-surface);
+  color: var(--page-text);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.picker-weekdays,
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.picker-weekdays {
+  margin-bottom: 4px;
+}
+
+.picker-weekdays span {
+  text-align: center;
+  font-size: 12px;
+  color: var(--page-text-secondary);
+}
+
+.picker-blank {
+  height: 34px;
+}
+
+/* 无记录：白色 */
+.picker-cell {
+  width: 100%;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--page-border);
+  background: var(--page-surface);
+  color: var(--page-text);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+/* 有记录：浅色 */
+.picker-cell.has-record {
+  background: var(--page-accent-soft);
+  border-color: var(--page-accent-soft);
+  color: var(--el-color-primary);
+}
+
+/* 今天：深色 */
+.picker-cell.is-today {
+  background: #303133;
+  border-color: #303133;
+  color: #fff;
+}
+
+html.dark .picker-cell.is-today {
+  background: #4a5058;
+  border-color: #4a5058;
+}
+
+/* 当前查看：稍大的圆环 */
+.picker-cell.is-selected {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+  transform: scale(1.06);
+  z-index: 1;
+}
+
+.picker-cell:hover {
+  border-color: var(--el-color-primary);
 }
 
 .day-actions {
@@ -273,9 +454,8 @@ watch(() => syncState.version, load)
     justify-content: space-between;
   }
 
-  .day-picker {
+  .day-date-wrap {
     flex: 1;
-    width: auto;
   }
 
   .day-actions .el-button {
