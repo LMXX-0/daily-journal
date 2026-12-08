@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="calendar-page">
     <el-card class="calendar-card" shadow="never">
       <div class="calendar-head">
@@ -17,6 +17,9 @@
             <el-radio-button value="week">周</el-radio-button>
           </el-radio-group>
           <el-button @click="goToday">今天</el-button>
+          <el-button :loading="reportDialog.loading" @click="openReport">
+            {{ viewMode === 'week' ? 'AI 周报' : 'AI 月报' }}
+          </el-button>
           <el-button type="primary" @click="$router.push('/edit')">写今日记录</el-button>
         </div>
       </div>
@@ -65,14 +68,34 @@
 
       <p class="calendar-hint">点击有记录的日期可查看全文；点击空白日期可新建当天记录。</p>
     </el-card>
+
+    <el-dialog v-model="reportDialog.visible" :title="reportTitle" width="520px" align-center>
+      <p v-if="reportDialog.loading" class="report-meta">生成中…</p>
+      <p v-else-if="reportDialog.count" class="report-meta">
+        共 {{ reportDialog.count }} 篇记录<span v-if="reportDialog.degraded"> · 规则摘要</span>
+      </p>
+      <pre class="report-text">{{ reportDialog.text }}</pre>
+      <template #footer>
+        <el-button @click="reportDialog.visible = false">关闭</el-button>
+        <el-button
+          type="primary"
+          :disabled="!reportDialog.text || reportDialog.loading"
+          @click="saveReport"
+        >
+          保存到今日记录
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { listRecords } from '../store/journal'
+import { ElMessage } from 'element-plus'
+import { listRecords, upsertAndSync } from '../store/journal'
 import { syncState } from '../store/sync'
+import { generateReport } from '../store/server'
 import { formatDate, todayString } from '../utils/date'
 
 const router = useRouter()
@@ -83,6 +106,13 @@ const now = new Date()
 const viewMode = ref('month')
 const cursor = ref(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 const records = ref([])
+const reportDialog = reactive({
+  visible: false,
+  loading: false,
+  text: '',
+  count: 0,
+  degraded: false,
+})
 
 const year = computed(() => cursor.value.getFullYear())
 const month = computed(() => cursor.value.getMonth())
@@ -138,9 +168,22 @@ const monthCells = computed(() => {
 
 const cells = computed(() => (viewMode.value === 'month' ? monthCells.value : weekCells.value))
 
+/** ISO-8601 周序号（周一为一周起始，跨年按 ISO 周所属年份） */
+function isoWeekInfo(date) {
+  const target = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const dayNum = target.getUTCDay() || 7
+  target.setUTCDate(target.getUTCDate() + 4 - dayNum)
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1))
+  const week = Math.ceil(((target - yearStart) / 86400000 + 1) / 7)
+  return { year: target.getUTCFullYear(), week }
+}
+
 const title = computed(() => {
   if (viewMode.value === 'month') return `${year.value} 年 ${month.value + 1} 月`
-  return `${weekCells.value[0].date} ~ ${weekCells.value[6].date}`
+  const { year: weekYear, week } = isoWeekInfo(cursor.value)
+  const first = weekCells.value[0].date.slice(5)
+  const last = weekCells.value[6].date.slice(5)
+  return `${weekYear} 年第 ${week} 周 · ${first} ~ ${last}`
 })
 
 const rangeLabel = computed(() => (viewMode.value === 'month' ? '本月' : '本周'))
@@ -153,6 +196,72 @@ const rangeCount = computed(() => {
   const dates = new Set(weekCells.value.map((cell) => cell.date))
   return records.value.filter((record) => dates.has(record.date)).length
 })
+
+// 当前视图对应的统计区间：周视图 = 本周日~周六，月视图 = 当月 1 日~月末
+const period = computed(() => {
+  if (viewMode.value === 'week') {
+    const start = startOfWeek(cursor.value)
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+    return {
+      from: formatDate(start),
+      to: formatDate(end),
+      label: `${formatDate(start)} ~ ${formatDate(end)}`,
+    }
+  }
+  const start = new Date(year.value, month.value, 1)
+  const end = new Date(year.value, month.value + 1, 0)
+  return {
+    from: formatDate(start),
+    to: formatDate(end),
+    label: `${year.value} 年 ${month.value + 1} 月`,
+  }
+})
+
+const reportTitle = computed(() =>
+  viewMode.value === 'week' ? `AI 周报 · ${period.value.label}` : `AI 月报 · ${period.value.label}`
+)
+
+async function openReport() {
+  reportDialog.visible = true
+  reportDialog.loading = true
+  reportDialog.text = ''
+  reportDialog.count = 0
+  reportDialog.degraded = false
+  try {
+    const result = await generateReport(period.value.from, period.value.to, period.value.label)
+    reportDialog.count = Number(result.count) || 0
+    reportDialog.degraded = Boolean(result.degraded)
+    reportDialog.text = result.report || '这段时间还没有记录。'
+  } catch (err) {
+    reportDialog.text = `生成失败：${err.message}`
+  } finally {
+    reportDialog.loading = false
+  }
+}
+
+async function saveReport() {
+  if (!reportDialog.text) return
+  const todayValue = formatDate(new Date())
+  const existing = records.value.find((record) => record.date === todayValue)
+  const heading = viewMode.value === 'week' ? '本周小结（AI）' : '本月小结（AI）'
+  const content = existing
+    ? `${String(existing.content || '').trimEnd()}\n\n## ${heading}\n\n${reportDialog.text}\n`
+    : `## ${heading}\n\n${reportDialog.text}\n`
+  const result = await upsertAndSync({
+    id: existing?.id,
+    date: todayValue,
+    title: existing?.title || heading,
+    content,
+    tags: existing?.tags && existing.tags.length ? existing.tags : ['AI'],
+  })
+  if (!result.saved) {
+    ElMessage.error(result.error?.message || '保存失败')
+    return
+  }
+  load()
+  reportDialog.visible = false
+  ElMessage.success(result.synced ? '已保存到今日记录' : '已保存到本地（服务器不可用）')
+}
 
 // 从今天（若今天未记录则从昨天）向前数连续有记录的天数
 const streak = computed(() => {
@@ -358,6 +467,25 @@ function onDayClick(cell) {
   margin: 14px 0 0;
   color: var(--page-text-secondary);
   font-size: 13px;
+}
+
+.report-meta {
+  margin: 0 0 8px;
+  color: var(--page-text-secondary);
+  font-size: 13px;
+}
+
+.report-text {
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.7;
+  font-family: inherit;
+  background: var(--page-hover);
+  border-radius: 8px;
+  padding: 12px;
 }
 
 @media (max-width: 560px) {

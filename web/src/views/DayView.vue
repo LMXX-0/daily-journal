@@ -8,7 +8,7 @@
             <div class="day-date-wrap">
               <el-button class="day-date-btn" title="选择日期" @click="openPicker">
                 <span>{{ shortDateLabel }}</span>
-                <span class="day-date-btn__caret">▾</span>
+                <el-icon class="day-date-btn__caret"><ArrowDown /></el-icon>
               </el-button>
               <div v-if="pickerOpen" class="picker-mask" @click="pickerOpen = false" />
               <div v-if="pickerOpen" class="day-panel" @click.stop>
@@ -80,6 +80,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ArrowDown } from '@element-plus/icons-vue'
 import { getRecordByDate, listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
 import { appSettings } from '../store/settings'
@@ -256,13 +257,9 @@ watch(() => syncState.version, load)
 }
 
 .day-date-btn__caret {
-  width: 0;
-  height: 0;
-  margin-left: 6px;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-top: 5px solid currentColor;
-  opacity: 0.55;
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--page-text-secondary);
 }
 
 .picker-mask {
