@@ -152,7 +152,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getRecord, getRecordByDate, upsertAndSync } from '../store/journal'
 import { syncState } from '../store/sync'
-import { appSettings } from '../store/settings'
+import { appSettings, getDisabledMdTags } from '../store/settings'
 import { uploadImage } from '../store/config'
 import { commentContent, polishContent, suggestTags } from '../store/server'
 import { todayString } from '../utils/date'
@@ -228,7 +228,9 @@ watch(
 )
 
 const contentMode = ref('edit')
-const renderedContent = computed(() => renderMarkdown(form.content))
+const renderedContent = computed(() =>
+  renderMarkdown(form.content, { disabled: getDisabledMdTags() })
+)
 const contentPlaceholder = computed(() =>
   appSettings.markdown
     ? '支持 Markdown：用 ## 小标题、**加粗**、- 列表、`代码` 等；记录标题已单独显示，正文建议从二级标题开始'

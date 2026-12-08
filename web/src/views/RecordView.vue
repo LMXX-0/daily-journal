@@ -56,7 +56,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getRecord, listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
-import { appSettings } from '../store/settings'
+import { appSettings, getDisabledMdTags } from '../store/settings'
 import { renderMarkdown } from '../utils/markdown'
 
 const route = useRoute()
@@ -65,9 +65,14 @@ const router = useRouter()
 const record = ref(null)
 const records = ref([])
 
-const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
+const mdDisabled = computed(() => getDisabledMdTags())
+const rendered = computed(() =>
+  record.value ? renderMarkdown(record.value.content, { disabled: mdDisabled.value }) : ''
+)
 const renderedComment = computed(() =>
-  record.value && record.value.comment ? renderMarkdown(record.value.comment) : ''
+  record.value && record.value.comment
+    ? renderMarkdown(record.value.comment, { disabled: mdDisabled.value })
+    : ''
 )
 
 const dateLabel = computed(() => {

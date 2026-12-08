@@ -95,7 +95,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { getRecordByDate, listRecords } from '../store/journal'
 import { syncState } from '../store/sync'
-import { appSettings } from '../store/settings'
+import { appSettings, getDisabledMdTags } from '../store/settings'
 import { renderMarkdown } from '../utils/markdown'
 import { formatDate, todayString } from '../utils/date'
 
@@ -123,9 +123,14 @@ const shortDateLabel = computed(() => {
   return `${yearPart}${month}月${day}日 · 周${weekdays[date.getDay()]}`
 })
 
-const rendered = computed(() => (record.value ? renderMarkdown(record.value.content) : ''))
+const mdDisabled = computed(() => getDisabledMdTags())
+const rendered = computed(() =>
+  record.value ? renderMarkdown(record.value.content, { disabled: mdDisabled.value }) : ''
+)
 const renderedComment = computed(() =>
-  record.value && record.value.comment ? renderMarkdown(record.value.comment) : ''
+  record.value && record.value.comment
+    ? renderMarkdown(record.value.comment, { disabled: mdDisabled.value })
+    : ''
 )
 
 function load() {

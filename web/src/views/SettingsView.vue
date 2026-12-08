@@ -69,6 +69,30 @@
     </el-card>
 
     <el-card class="settings-card">
+      <template #header>Markdown 标签</template>
+      <div class="settings-form">
+        <p class="settings-tip">
+          关闭某项后，预览与阅读页不再渲染该标签（已写的内容不受影响，重新开启即可恢复）。
+        </p>
+        <div class="md-tags">
+          <div v-for="item in mdFeatures" :key="item.key" class="md-tags__item">
+            <span>{{ item.label }}</span>
+            <el-switch
+              :model-value="appSettings.mdTags[item.key]"
+              size="small"
+              @change="(value) => setMdTag(item.key, value)"
+            />
+          </div>
+        </div>
+        <div class="settings-actions">
+          <el-button size="small" @click="setAllMdTags(true)">全部开启</el-button>
+          <el-button size="small" @click="setAllMdTags(false)">全部关闭</el-button>
+          <span class="settings-status">仅影响显示，不修改已保存的内容</span>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="settings-card">
       <template #header>写记录模板</template>
       <p class="settings-tip">
         编辑页点「模板」按钮即可把这段内容插入正文；清空后该按钮会禁用。模板保存在本机浏览器，支持
@@ -260,7 +284,15 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { runSync } from '../store/sync'
-import { appSettings, resetTemplate, setMarkdownEnabled, setTemplate } from '../store/settings'
+import {
+  appSettings,
+  resetTemplate,
+  setAllMdTags,
+  setMarkdownEnabled,
+  setMdTag,
+  setTemplate,
+} from '../store/settings'
+import { MD_FEATURES } from '../utils/md-features'
 import { applyImport, exportRecordsFile, previewImportText, readImportText } from '../store/backup'
 import {
   fetchAiConfig,
@@ -275,6 +307,7 @@ import { fetchAiPrompts, saveAiPrompts } from '../store/server'
 const aiConfig = ref({ baseUrl: '', model: '', apiKeyConfigured: false })
 const aiForm = reactive({ baseUrl: '', apiKey: '', model: '' })
 const templateDraft = ref(appSettings.template)
+const mdFeatures = MD_FEATURES
 
 const promptItems = [
   { key: 'comment', label: 'AI 评论' },
@@ -563,6 +596,20 @@ async function testStorageConnection() {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.md-tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px 16px;
+}
+
+.md-tags__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
 }
 
 .settings-actions {
