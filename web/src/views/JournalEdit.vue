@@ -54,12 +54,21 @@
             <span v-else></span>
             <div class="content-editor__tools">
               <span v-if="appSettings.markdown" class="content-editor__hint">支持 Markdown</span>
-              <el-button size="small" @click="insertTemplate">模板</el-button>
+              <el-button
+                size="small"
+                :type="templateActive ? 'primary' : 'default'"
+                :title="templateActive ? '取消模板' : '插入每日三问模板'"
+                @click="toggleTemplate"
+              >
+                模板
+              </el-button>
               <el-button size="small" :loading="uploading" @click="triggerImage"
                 >插入图片</el-button
               >
               <el-button size="small" :loading="tagLoading" @click="aiTags">AI 标签</el-button>
-              <el-button size="small" :loading="aiLoading" @click="aiSummarize">AI 总结</el-button>
+              <el-button size="small" :loading="aiLoading" @click="aiSummarize">
+                {{ summaryActive ? '重新总结' : 'AI 总结' }}
+              </el-button>
             </div>
           </div>
           <el-input
@@ -102,6 +111,14 @@ import { uploadImage } from '../store/config'
 import { suggestTags, summarizeContent } from '../store/server'
 import { todayString } from '../utils/date'
 import { renderMarkdown } from '../utils/markdown'
+import {
+  AI_SUMMARY_HEADING,
+  applyAiSummary,
+  applyTemplate,
+  hasTemplate,
+  stripAiSummary,
+  stripTemplate,
+} from '../utils/draft'
 
 const route = useRoute()
 const router = useRouter()
@@ -170,19 +187,29 @@ function removeTag(index) {
   form.tags.splice(index, 1)
 }
 
+const summaryActive = computed(() => form.content.includes(AI_SUMMARY_HEADING))
+
 async function aiSummarize() {
-  if (!form.content.trim()) {
+  const base = stripAiSummary(form.content)
+  if (!base.trim()) {
     ElMessage.warning('正文为空，无法生成总结')
     return
   }
+  const hadSummary = form.content.includes(AI_SUMMARY_HEADING)
   aiLoading.value = true
   try {
-    const result = await summarizeContent(form.content)
+    const result = await summarizeContent(base)
     const summary = String(result.summary || '').trim()
     if (!summary) throw new Error('未返回摘要')
-    form.content = `${form.content.trimEnd()}\n\n## AI 小结\n\n${summary}\n`
+    form.content = applyAiSummary(base, summary)
     if (appSettings.markdown) contentMode.value = 'preview'
-    ElMessage.success(result.degraded ? '已生成规则摘要（未配置大模型）' : 'AI 总结已生成')
+    ElMessage.success(
+      result.degraded
+        ? '已生成规则摘要（未配置大模型）'
+        : hadSummary
+          ? 'AI 小结已更新'
+          : 'AI 总结已生成'
+    )
   } catch (err) {
     ElMessage.error(`AI 总结失败：${err.message}`)
   } finally {
@@ -214,17 +241,16 @@ async function aiTags() {
   }
 }
 
-const CONTENT_TEMPLATE = '## 今天做了什么\n\n\n## 学到了什么\n\n\n## 明天计划\n\n'
+const templateActive = computed(() => hasTemplate(form.content))
 
-function insertTemplate() {
-  if (!form.content.trim()) {
-    form.content = CONTENT_TEMPLATE
-  } else if (!form.content.includes('今天做了什么')) {
-    form.content = `${form.content.trimEnd()}\n\n${CONTENT_TEMPLATE}`
-  } else {
-    ElMessage.info('已包含「每日三问」模板')
+function toggleTemplate() {
+  if (templateActive.value) {
+    form.content = stripTemplate(form.content)
+    if (appSettings.markdown) contentMode.value = 'edit'
+    ElMessage.success('已取消「每日三问」模板')
     return
   }
+  form.content = applyTemplate(form.content)
   if (appSettings.markdown) contentMode.value = 'edit'
   ElMessage.success('已插入「每日三问」模板')
 }
