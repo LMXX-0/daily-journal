@@ -4,6 +4,11 @@
 
 ## 2026-12-15
 
+### README 截图与预览排版更新 · 2026-12-15 11:10
+- 重新截取移动端截图：`mobile-day.png`（390×844）与 `menu-mobile-drawer.png`（390×844，含最新「回收站」分组）；原两张为 12-08 16:17 的旧界面；
+- 「界面预览」重排为 6 组两列表格（日视图 / 编辑页、日历 / 统计、标签 / 主题、AI 设置 / 存储备份、设置 / 薄荷主题日历、移动端日视图 / 抽屉菜单），修复表格间多余空行与行尾空格；
+- 预览区覆盖全部 12 张截图（此前只引用了 6 张）。
+
 ### 演示视频 + 3306 兼容 + 脚本修正 · 2026-12-15 10:55
 - 新增 `docs/每日记录-演示视频.mp4`（约 40 秒：日视图 / 编辑 + AI 标签 + AI 评论 / 保存 / 日历 / 统计 / 标签 / 换主题）与录制脚本 `scripts/docs/gen_video.mjs`（CDP 驱动 Chrome 截帧 + ffmpeg 合成，片头片尾取自 PPT 渲染）；`scripts/docs/reset_demo_records.mjs` 用于录制后恢复演示数据；
 - `server/src/db.js` 连接配置新增 `allowPublicKeyRetrieval: true`：解决 MySQL 8 `caching_sha2_password` 在非 TLS 连接下使用密码登录时报「needs the server's RSA public key」的问题（默认免密 3307 实例不受影响）；
