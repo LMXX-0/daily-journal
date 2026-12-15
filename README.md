@@ -28,27 +28,27 @@
 
 | 日视图 | 编辑页（AI 工具与评论） |
 |---|---|
-| ![日视图](docs/images/day.png) | ![编辑页](docs/images/edit.png) |
+| ![日视图](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/day.png) | ![编辑页](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/edit.png) |
 
 | 日历（月 / 周） | 统计页 |
 |---|---|
-| ![日历](docs/images/calendar.png) | ![统计页](docs/images/stats.png) |
+| ![日历](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/calendar.png) | ![统计页](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/stats.png) |
 
 | 标签页 | 设置 · 外观主题（6 套） |
 |---|---|
-| ![标签页](docs/images/tags.png) | ![设置 · 外观主题](docs/images/theme.png) |
+| ![标签页](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/tags.png) | ![设置 · 外观主题](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/theme.png) |
 
 | 设置 · AI 模型与提示词 | 设置 · 存储与备份 |
 |---|---|
-| ![设置 · AI](docs/images/settings-ai.png) | ![设置 · 存储与备份](docs/images/settings-storage.png) |
+| ![设置 · AI](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/settings-ai.png) | ![设置 · 存储与备份](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/settings-storage.png) |
 
 | 设置 · 编辑与阅读 | 日历（薄荷主题） |
 |---|---|
-| ![设置](docs/images/settings.png) | ![日历（薄荷主题）](docs/images/calendar-theme.png) |
+| ![设置](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/settings.png) | ![日历（薄荷主题）](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/calendar-theme.png) |
 
 | 日视图（移动端） | 移动端抽屉菜单 |
 |---|---|
-| ![日视图（移动端）](docs/images/mobile-day.png) | ![移动端抽屉菜单](docs/images/menu-mobile-drawer.png) |
+| ![日视图（移动端）](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/mobile-day.png) | ![移动端抽屉菜单](https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/menu-mobile-drawer.png) |
 
 ## 文档
 

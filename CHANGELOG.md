@@ -4,6 +4,11 @@
 
 ## 2026-12-15
 
+### README 图片改用 jsDelivr（修复 GitHub 上不显示）· 2026-12-15 11:20
+- 现象：GitHub 网页能打开，但 README 里的图片全部显示为破图；
+- 原因：GitHub 对 README 相对路径图片的渲染实际重定向到 `raw.githubusercontent.com`，该域名在当前网络不可达（DNS 解析失败），所以 12 张图都加载失败；
+- 修复：README「界面预览」的 12 个图片地址改为 jsDelivr CDN `https://cdn.jsdelivr.net/gh/LMXX-0/daily-journal@main/docs/images/*.png`（实测 200 image/png，约 1.7s）；仓库内图片文件不变。
+
 ### README 截图与预览排版更新 · 2026-12-15 11:10
 - 重新截取移动端截图：`mobile-day.png`（390×844）与 `menu-mobile-drawer.png`（390×844，含最新「回收站」分组）；原两张为 12-08 16:17 的旧界面；
 - 「界面预览」重排为 6 组两列表格（日视图 / 编辑页、日历 / 统计、标签 / 主题、AI 设置 / 存储备份、设置 / 薄荷主题日历、移动端日视图 / 抽屉菜单），修复表格间多余空行与行尾空格；
