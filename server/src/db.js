@@ -8,6 +8,8 @@ function getBaseConfig() {
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    // MySQL 8 默认 caching_sha2_password：非 TLS 的密码登录需要取一次服务端公钥
+    allowPublicKeyRetrieval: true,
     waitForConnections: true,
     connectionLimit: 10,
     charset: 'utf8mb4',

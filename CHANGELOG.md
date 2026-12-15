@@ -2,6 +2,15 @@
 
 > 每次改动在此追加一条记录，并在标题后标注时间戳（YYYY-MM-DD HH:mm），便于回溯。
 
+## 2026-12-15
+
+### 演示视频 + 3306 兼容 + 脚本修正 · 2026-12-15 10:55
+- 新增 `docs/每日记录-演示视频.mp4`（约 40 秒：日视图 / 编辑 + AI 标签 + AI 评论 / 保存 / 日历 / 统计 / 标签 / 换主题）与录制脚本 `scripts/docs/gen_video.mjs`（CDP 驱动 Chrome 截帧 + ffmpeg 合成，片头片尾取自 PPT 渲染）；`scripts/docs/reset_demo_records.mjs` 用于录制后恢复演示数据；
+- `server/src/db.js` 连接配置新增 `allowPublicKeyRetrieval: true`：解决 MySQL 8 `caching_sha2_password` 在非 TLS 连接下使用密码登录时报「needs the server's RSA public key」的问题（默认免密 3307 实例不受影响）；
+- `scripts/dev-mysql.ps1`：`Ensure-Config` 发现 `my.ini` 的 `datadir` 与实际目录不一致时自动更正（工作区移动后不再启动失败），文件统一为 UTF-8 BOM，避免 Windows PowerShell 按 GBK 解析中文；
+- README：文档小节补充演示视频与录制脚本；`.gitignore` 忽略 Office 锁文件（`~$*`）与 `docs/video/` 视频中间产物；
+- 文档更新：系统说明书与演示 PPT 重新保存（内容不变，排版微调）。
+
 ## 2026-12-08
 
 ### 课程交付文档：Word 说明书 + 演示 PPT · 2026-12-08 19:05

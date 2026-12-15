@@ -33,7 +33,14 @@ function Test-Port([int]$p) {
 
 function Ensure-Config {
   if (-not (Test-Path $base)) { New-Item -ItemType Directory -Force -Path $base | Out-Null }
-  if (-not (Test-Path $ini)) {
+  $wanted = $data -replace '\\', '/'
+  $stale = $false
+  if (Test-Path $ini) {
+    $raw = Get-Content $ini -Raw -ErrorAction SilentlyContinue
+    if ($raw -notmatch [regex]::Escape("datadir=$wanted")) { $stale = $true }
+  }
+  if (-not (Test-Path $ini) -or $stale) {
+    if ($stale) { Write-Host "[dev-mysql] 数据目录已移动，更正 $ini 的 datadir" }
     @"
 [mysqld]
 port=$Port

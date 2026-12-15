@@ -29,3 +29,7 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Office 锁文件与视频中间产物
+~$*
+docs/video/

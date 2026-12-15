@@ -26,9 +26,14 @@
 
 ## 界面预览
 
-| 日视图（移动端） | 移动端抽屉菜单 | 统计页 | 标签页 |
-|---|---|---|---|
-| ![日视图（移动端）](docs/images/mobile-day.png) | ![移动端抽屉菜单](docs/images/menu-mobile-drawer.png) | ![统计页](docs/images/stats.png) | ![标签页](docs/images/tags.png) |
+| 日视图（移动端） | 移动端抽屉菜单 |
+|---|---|
+| ![日视图（移动端）](docs/images/mobile-day.png) | ![移动端抽屉菜单](docs/images/menu-mobile-drawer.png) | 
+
+
+| 统计页 | 标签页 |
+|---|---|
+| ![统计页](docs/images/stats.png) | ![标签页](docs/images/tags.png) |
 
 | 外观主题（6 套） | 日历（薄荷主题） |
 |---|---|
@@ -38,7 +43,8 @@
 
 - [系统说明书](docs/每日记录-系统说明书.docx)：需求分析、系统设计、数据库设计、功能实现、接口、测试、部署与总结（16 页，含 9 张界面图与 18 张表）。
 - [演示文稿](docs/每日记录-演示.pptx)：16 页演示 PPT（背景与目标、功能总览、架构与数据流、界面演示、AI 能力、主题、测试、部署）。
-- 生成脚本：`scripts/docs/gen_manual.py`（Word）、`scripts/docs/gen_slides.py`（PPT），修改文案后重新运行即可再生成。
+- [演示视频](docs/每日记录-演示视频.mp4)：约 40 秒功能演示（日视图 / 编辑 + AI 标签 + AI 评论 / 保存 / 日历 / 统计 / 标签 / 换主题），片头片尾取自 PPT。
+- 生成脚本：`scripts/docs/gen_manual.py`（Word）、`scripts/docs/gen_slides.py`（PPT）、`scripts/docs/gen_video.mjs`（CDP 驱动 Chrome 截帧 + ffmpeg 合成，需先启动 `--remote-debugging-port=9333` 的 Chrome）、`scripts/docs/reset_demo_records.mjs`（录制后恢复演示数据）。
 - `docs/images/` 同时存放 README 与文档使用的界面截图。
 
 ## 技术栈
